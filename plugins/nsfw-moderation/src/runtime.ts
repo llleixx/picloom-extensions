@@ -15,12 +15,12 @@ import {
 } from "./classifier";
 
 export interface Settings {
-  categories: ClassName[];
-  threshold: number;
-  blockAction: "block" | "delete";
-  maxFrames: number;
-  maxContentMiB: number;
-  timeoutMs: number;
+  readonly categories: readonly ClassName[];
+  readonly threshold: number;
+  readonly blockAction: "block" | "delete";
+  readonly maxFrames: number;
+  readonly maxContentMiB: number;
+  readonly timeoutMs: number;
 }
 
 export function frameIndices(total: number, maximum: number): number[] {
@@ -104,7 +104,9 @@ class Gate {
 export function createRuntime(
   config: Settings,
   services: InstanceServices,
-  classifier: Classifier = new WorkerClassifier(),
+  classifier: Classifier = new WorkerClassifier(() =>
+    services.package.createWorker("workers/classifier.js"),
+  ),
 ): PostSavePlugin {
   const gate = new Gate();
   const lifetime = new AbortController();
@@ -193,7 +195,7 @@ export function createRuntime(
         );
         const details: Config = {
           model: "NSFWJS/MobileNetV2",
-          categories: config.categories,
+          categories: [...config.categories],
           threshold: config.threshold,
           scores,
           matchedCategories,

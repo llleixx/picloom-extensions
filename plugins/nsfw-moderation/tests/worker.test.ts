@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { buildWorker } from "../scripts/build-worker";
 import { WorkerClassifier, readScores } from "../src/classifier";
 import { safeScores } from "./helpers";
 
@@ -6,6 +7,23 @@ const pixels = new Uint8Array(224 * 224 * 3).fill(128);
 const predictions = Object.entries(safeScores()).map(
   ([className, probability]) => ({ className, probability }),
 );
+
+function createInlineWorkerFactory(source: string) {
+  const urls = new Set<string>();
+  return {
+    create() {
+      const url = URL.createObjectURL(
+        new Blob([source], { type: "application/javascript" }),
+      );
+      urls.add(url);
+      return new Worker(url);
+    },
+    cleanup() {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    },
+  };
+}
 
 test("invalid or incomplete model predictions cannot pass", () => {
   for (const invalid of [
@@ -32,20 +50,23 @@ test("worker load errors and malformed responses are nonretryable; unexpected ex
     ],
     ["process.exit(1)", { code: "FAILED", retryable: true }],
   ] as const) {
-    const classifier = new WorkerClassifier(source);
+    const factory = createInlineWorkerFactory(source);
+    const classifier = new WorkerClassifier(factory.create);
     try {
       await expect(
         classifier.classify(pixels, AbortSignal.timeout(2000)),
       ).rejects.toMatchObject(expected);
     } finally {
       classifier.dispose();
+      factory.cleanup();
     }
   }
 });
 
 test("cancelled worker initialization and inference can be followed by a new worker", async () => {
   const source = `setTimeout(()=>postMessage({type:"ready"}),30); self.onmessage=()=>setTimeout(()=>postMessage({type:"result",predictions:${JSON.stringify(predictions)}}),30);`;
-  const classifier = new WorkerClassifier(source);
+  const factory = createInlineWorkerFactory(source);
+  const classifier = new WorkerClassifier(factory.create);
   try {
     await expect(
       classifier.classify(pixels, AbortSignal.timeout(5)),
@@ -61,15 +82,18 @@ test("cancelled worker initialization and inference can be followed by a new wor
     ).toEqual(safeScores());
   } finally {
     classifier.dispose();
+    factory.cleanup();
   }
 });
 
 test("real bundled CPU model runs repeatedly without network while the main thread responds", async () => {
-  // The prefix runs inside the worker as well as guarding the calling process.
-  const { default: source } = await import("../.generated/worker");
-  const classifier = new WorkerClassifier(
+  const bundled = await buildWorker();
+  expect(bundled.success).toBe(true);
+  const source = await bundled.outputs[0]!.text();
+  const factory = createInlineWorkerFactory(
     `globalThis.fetch=()=>{throw new Error("Network disabled by test")};\n${source}`,
   );
+  const classifier = new WorkerClassifier(factory.create);
   let ticks = 0;
   const timer = setInterval(() => ticks++, 10);
   try {
@@ -91,5 +115,6 @@ test("real bundled CPU model runs repeatedly without network while the main thre
   } finally {
     clearInterval(timer);
     classifier.dispose();
+    factory.cleanup();
   }
 }, 30000);

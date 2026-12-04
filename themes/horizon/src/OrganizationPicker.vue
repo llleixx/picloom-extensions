@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import type theme from "./index";
+import { computed, ref, watch } from "vue";
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-vue-next";
 import type {
-  ThemeContext,
+  ThemeContextOf,
   OrganizationItem,
   OrganizationKind,
 } from "@picloom/theme-sdk";
-const props = defineProps<{ context: ThemeContext; kind: OrganizationKind }>();
-const ctx = props.context,
-  snapshot = shallowRef(ctx.getSnapshot());
-const stop = ctx.subscribe((value) => {
-  snapshot.value = value;
-});
-onUnmounted(stop);
+import { useTheme } from "@picloom/theme-sdk/vue";
+const props = defineProps<{
+  context: ThemeContextOf<typeof theme>;
+  kind: OrganizationKind;
+}>();
+const ctx = props.context;
+const { state: snapshot, t } = useTheme(ctx);
 const input = ref<HTMLInputElement>(),
   search = ref(""),
   offset = ref(0),
@@ -98,14 +99,14 @@ defineExpose({ selectedItems, toggle, focusSearch });
     <div
       v-if="selectedItems.length"
       class="organization-selected"
-      :aria-label="ctx.t('organization.selected')"
+      :aria-label="t('organization.selected')"
     >
       <button
         v-for="item in selectedItems"
         :key="item.id"
         type="button"
         class="organization-chip"
-        :aria-label="ctx.t('organization.remove', { name: item.name })"
+        :aria-label="t('organization.remove', { name: item.name })"
         @click="toggle(item.id)"
       >
         <span>{{ item.name }}</span
@@ -116,9 +117,9 @@ defineExpose({ selectedItems, toggle, focusSearch });
       <input
         ref="input"
         v-model="search"
-        :placeholder="ctx.t('organization.search')"
+        :placeholder="t('organization.search')"
         :aria-label="
-          ctx.t(
+          t(
             kind === 'tags'
               ? 'organization.searchTags'
               : 'organization.searchCollections',
@@ -130,7 +131,7 @@ defineExpose({ selectedItems, toggle, focusSearch });
         :disabled="!search.trim() || selected.length >= 100"
         @click="create"
       >
-        {{ ctx.t("organization.create") }}
+        {{ t("organization.create") }}
       </button>
     </div>
     <div class="organization-options" :aria-busy="loading">
@@ -151,15 +152,15 @@ defineExpose({ selectedItems, toggle, focusSearch });
       </button>
     </div>
     <p v-if="loading" class="organization-status" role="status">
-      {{ ctx.t("loading") }}
+      {{ t("loading") }}
     </p>
     <p v-else-if="!items.length && !error" class="organization-status">
-      {{ ctx.t("organization.empty") }}
+      {{ t("organization.empty") }}
     </p>
     <div v-if="total > 50" class="organization-pagination">
       <button
         type="button"
-        :aria-label="ctx.t('previous')"
+        :aria-label="t('previous')"
         :disabled="offset === 0"
         @click="offset -= 50"
       >
@@ -168,7 +169,7 @@ defineExpose({ selectedItems, toggle, focusSearch });
       <span>{{ offset + 1 }}–{{ offset + items.length }} / {{ total }}</span>
       <button
         type="button"
-        :aria-label="ctx.t('next')"
+        :aria-label="t('next')"
         :disabled="offset + 50 >= total"
         @click="offset += 50"
       >

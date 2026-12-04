@@ -3,6 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { services, image } from "../../../tests/services";
 import definition from "../src";
 import { pipelineData } from "../../../tests/services";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
 import { PluginError } from "@picloom/plugin-sdk";
 
 test("Tencent Cloud signs file submissions, maps decisions, stores safe summaries and classifies errors", async () => {
@@ -88,34 +89,21 @@ test("Tencent Cloud signs file submissions, maps decisions, stores safe summarie
     });
   }) as typeof fetch);
   try {
-    const setup = {
-      config: {
-        region: "ap-guangzhou",
-        submissionMode: "content",
-        timeoutMs: 30000,
-        interval: 5,
-        maxFrames: 5,
-        bizType: "test",
-        blockAction: "delete",
-        maxContentMiB: 8,
-      },
-      secretEdits: {
-        "/secretId": { action: "replace", value: "test-id" },
-        "/secretKey": { action: "replace", value: "test-secret" },
-      },
-    };
+    const config = {
+      region: "ap-guangzhou",
+      submissionMode: "content",
+      timeoutMs: 30000,
+      interval: 5,
+      maxFrames: 5,
+      bizType: "test",
+      blockAction: "delete",
+      maxContentMiB: 8,
+    } as const;
     expect(calls).toBe(0);
-    const runtime = await definition.stages.post_save!.createInstance({
+    const runtime = await definition.module.stages.post_save.createInstance({
       id: "test",
-      config: setup.config,
-      services: services(
-        Object.fromEntries(
-          Object.entries(setup.secretEdits).map(([key, edit]) => [
-            key.slice(1),
-            edit.value,
-          ]),
-        ),
-      ),
+      config,
+      services: services({ secretId: "test-id", secretKey: "test-secret" }),
     });
     const input = {
       operationId: "task:step",
@@ -131,7 +119,7 @@ test("Tencent Cloud signs file submissions, maps decisions, stores safe summarie
       currentDisposition: "pass" as const,
       previousResults: [],
       limits: { maxDimension: 20000, maxPixels: 40000000 },
-      async createOutput() {
+      async writeOutput() {
         throw new Error("Unexpected image replacement");
       },
       file: {
@@ -143,6 +131,9 @@ test("Tencent Cloud signs file submissions, maps decisions, stores safe summarie
         },
         async openRead() {
           return new Blob([new Uint8Array(expectedBytes)]).stream();
+        },
+        async readBytes() {
+          return new Uint8Array(expectedBytes);
         },
       },
     };
@@ -254,34 +245,21 @@ test("Tencent URL mode submits only the public URL without reading or resolving 
     });
   }) as typeof fetch);
   try {
-    const setup = {
-      config: {
-        region: "ap-guangzhou",
-        maxContentMiB: 5,
-        blockAction: "block",
-        timeoutMs: 30000,
-        interval: 5,
-        maxFrames: 5,
-        bizType: "test",
-        submissionMode: "url",
-      },
-      secretEdits: {
-        "/secretId": { action: "replace", value: "test-id" },
-        "/secretKey": { action: "replace", value: "test-key" },
-      },
-    };
+    const config = {
+      region: "ap-guangzhou",
+      maxContentMiB: 5,
+      blockAction: "block",
+      timeoutMs: 30000,
+      interval: 5,
+      maxFrames: 5,
+      bizType: "test",
+      submissionMode: "url",
+    } as const;
     expect(calls).toBe(0);
-    const runtime = await definition.stages.post_save!.createInstance({
+    const runtime = await definition.module.stages.post_save.createInstance({
       id: "test",
-      config: setup.config,
-      services: services(
-        Object.fromEntries(
-          Object.entries(setup.secretEdits).map(([key, edit]) => [
-            key.slice(1),
-            edit.value,
-          ]),
-        ),
-      ),
+      config,
+      services: services({ secretId: "test-id", secretKey: "test-key" }),
     });
     try {
       const result = await runtime.process(
@@ -298,7 +276,7 @@ test("Tencent URL mode submits only the public URL without reading or resolving 
           currentDisposition: "pass" as const,
           previousResults: [],
           limits: { maxDimension: 20000, maxPixels: 40000000 },
-          async createOutput() {
+          async writeOutput() {
             throw new Error("Unexpected image replacement");
           },
           url: "https://images.example.com/i/image%20name.svg",
@@ -311,6 +289,9 @@ test("Tencent URL mode submits only the public URL without reading or resolving 
             },
             async openRead() {
               throw new Error("URL mode must not open the file");
+            },
+            async readBytes() {
+              throw new Error("URL mode must not read the file");
             },
           },
         },
@@ -345,42 +326,28 @@ test("Tencent URL mode submits only the public URL without reading or resolving 
   }
 });
 
-test("content size limits reject declared and streamed oversize without contacting Tencent", async () => {
-  const png = await image();
+test("content size limits reject oversize with unknown metadata without contacting Tencent", async () => {
+  const file = createMemoryFile(new Uint8Array(1024 * 1024 + 1), { byteSize: null });
+  const read = spyOn(file, "readBytes");
   const fetcher = spyOn(globalThis, "fetch").mockImplementation((async () => {
     throw new Error("Must not contact provider");
   }) as unknown as typeof fetch);
   try {
-    const setup = {
-      config: {
-        region: "ap-guangzhou",
-        submissionMode: "content",
-        blockAction: "block",
-        timeoutMs: 30000,
-        interval: 5,
-        maxFrames: 5,
-        bizType: "test",
-        maxContentMiB: 1,
-      },
-      secretEdits: {
-        "/secretId": { action: "replace", value: "test-id" },
-        "/secretKey": { action: "replace", value: "test-secret" },
-      },
-    };
-    const runtime = await definition.stages.post_save!.createInstance({
+    const config = {
+      region: "ap-guangzhou",
+      submissionMode: "content",
+      blockAction: "block",
+      timeoutMs: 30000,
+      interval: 5,
+      maxFrames: 5,
+      bizType: "test",
+      maxContentMiB: 1,
+    } as const;
+    const runtime = await definition.module.stages.post_save.createInstance({
       id: "test",
-      config: setup.config,
-      services: services(
-        Object.fromEntries(
-          Object.entries(setup.secretEdits).map(([key, edit]) => [
-            key.slice(1),
-            edit.value,
-          ]),
-        ),
-      ),
+      config,
+      services: services({ secretId: "test-id", secretKey: "test-secret" }),
     });
-    let opens = 0,
-      cancelled = false;
     const input = {
       operationId: "test",
       record: {
@@ -395,31 +362,10 @@ test("content size limits reject declared and streamed oversize without contacti
       currentDisposition: "pass" as const,
       previousResults: [],
       limits: { maxDimension: 20000, maxPixels: 40000000 },
-      async createOutput() {
+      async writeOutput() {
         throw new Error("Unexpected image replacement");
       },
-      file: {
-        metadata: {
-          mimeType: "image/png",
-          byteSize: (1024 * 1024 + 1) as number | null,
-          width: 1,
-          height: 1,
-        },
-        async openRead() {
-          opens++;
-          return new ReadableStream<Uint8Array>(
-            {
-              pull(controller) {
-                controller.enqueue(new Uint8Array(600 * 1024));
-              },
-              cancel() {
-                cancelled = true;
-              },
-            },
-            { highWaterMark: 0 },
-          );
-        },
-      },
+      file,
     };
     const ctx = {
       signal: new AbortController().signal,
@@ -446,13 +392,7 @@ test("content size limits reject declared and streamed oversize without contacti
         code: "RESOURCE_LIMIT",
         retryable: false,
       });
-      expect(opens).toBe(0);
-      input.file.metadata.byteSize = null;
-      await expect(runtime.process(input, ctx)).rejects.toMatchObject({
-        code: "RESOURCE_LIMIT",
-        retryable: false,
-      });
-      expect(cancelled).toBe(true);
+      expect(read).toHaveBeenCalledWith({ maxBytes: 1024 * 1024, signal: expect.any(AbortSignal) });
       expect(fetcher).not.toHaveBeenCalled();
     } finally {
       await runtime.dispose?.();

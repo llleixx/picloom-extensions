@@ -1,34 +1,52 @@
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
 import { strict as assert } from "node:assert";
 import { settings } from "../tests/helpers";
-import manifest from "../plugin.json";
+import plugin from "../src/index";
 
+const { manifest } = plugin;
 const root = fileURLToPath(new URL("../", import.meta.url));
 const bytes = await Bun.file(
   join(root, "dist", `${manifest.id}-${manifest.version}.zip`),
 ).bytes();
 const entries = unzipSync(bytes);
-assert.deepEqual(Object.keys(entries).sort(), ["index.js", "plugin.json"]);
+const packagedManifest = JSON.parse(new TextDecoder().decode(entries["plugin.json"]));
+assert.deepEqual(packagedManifest.workers, ["workers/classifier.js"]);
+const expectedEntries = [
+  ...(await Bun.file(join(root, "LICENSE")).exists() ? ["LICENSE"] : []),
+  "THIRD_PARTY_NOTICES",
+  "index.js",
+  "licenses/Apache-2.0.txt",
+  "licenses/tfjs-layers-LICENSE",
+  "plugin.json",
+  "workers/classifier.js",
+].sort();
+assert.deepEqual(Object.keys(entries).sort(), expectedEntries);
+const noticesText = new TextDecoder().decode(entries["THIRD_PARTY_NOTICES"]!);
+assert(noticesText.includes("Permission is hereby granted"));
+assert(noticesText.includes("Apache License"));
+
 const directory = await mkdtemp(join(tmpdir(), "picloom-nsfw-package-"));
 try {
-  for (const name of ["index.js", "plugin.json"])
-    await writeFile(join(directory, name), entries[name]!);
+  for (const [name, data] of Object.entries(entries)) {
+    const target = join(directory, name);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, data);
+  }
   const sharpUrl = pathToFileURL(
     createRequire(import.meta.url).resolve("sharp"),
   ).href;
-  // Run outside the repository: only the host's Sharp is supplied to the plugin.
-  // No installed npm dependencies are available relative to the unpacked entry.
+  // Run outside the repository: only the host's Sharp and package worker loader are supplied.
   await writeFile(
     join(directory, "verify.ts"),
     `
 import { strict as assert } from "node:assert";
 import sharp from ${JSON.stringify(sharpUrl)};
-import definition, { thirdPartyNotices } from "./index.js";
+import definition from "./index.js";
 const tensorCounts = [];
 const NativeWorker = globalThis.Worker;
 globalThis.Worker = class extends NativeWorker {
@@ -40,14 +58,37 @@ globalThis.Worker = class extends NativeWorker {
   }
 };
 globalThis.fetch = () => { throw Error("Network disabled by package verification"); };
-assert(thirdPartyNotices.includes("Permission is hereby granted"));
-assert(thirdPartyNotices.includes("Apache License"));
 const config = ${JSON.stringify(settings)};
 const png = await sharp({create:{width:40,height:20,channels:3,background:"#808080"}}).png().toBuffer();
-const file = {metadata:{mimeType:"image/png",byteSize:png.length,width:40,height:20},async openRead(){return new Blob([png]).stream()}};
-const input = {operationId:"verification:step",record:{id:"file",createdAt:1,origin:{kind:"upload",userId:null},ownerId:null,organization:{tags:[],collections:[]}},url:"/image.png",publicPath:"/image.png",currentDisposition:"pass",previousResults:[],limits:{maxDimension:20000,maxPixels:40000000},async createOutput(){throw new Error("Unexpected image replacement");},file};
+const file = {
+  metadata:{mimeType:"image/png",byteSize:png.length,width:40,height:20},
+  async openRead(){return new Blob([png]).stream();},
+  async readBytes(){return new Uint8Array(png);},
+};
+const input = {
+  operationId:"verification:step",
+  record:{id:"file",createdAt:1,origin:{kind:"upload",userId:null},ownerId:null,organization:{tags:[],collections:[]}},
+  url:"/image.png",
+  publicPath:"/image.png",
+  currentDisposition:"pass",
+  previousResults:[],
+  limits:{maxDimension:20000,maxPixels:40000000},
+  async writeOutput(){throw new Error("Unexpected image replacement");},
+  file,
+};
 const context = {signal:new AbortController().signal,requestId:"verification",data:{get(){},set(){}},log(){},organization:{}};
-const runtime = await definition.stages.post_save.createInstance({id:"verification",config,services:{images:{sharp}}});
+const services = {
+  images:{sharp},
+  package:{
+    async resolveAsset(){throw new Error("Unexpected asset");},
+    async readAsset(){throw new Error("Unexpected asset");},
+    async openAsset(){throw new Error("Unexpected asset");},
+    createWorker(rel){return new Worker(new URL("./" + rel, import.meta.url).href);},
+  },
+  log(){},
+  async readSecrets(){return Object.freeze({});},
+};
+const runtime = await definition.module.stages.post_save.createInstance({id:"verification",config,services});
 let ticks=0;
 const timer=setInterval(()=>ticks++,10);
 const elapsed=[];
@@ -67,7 +108,7 @@ try {
   console.log(JSON.stringify({firstCallMs:elapsed[0],warmCallMs:elapsed.slice(1),rssMiB:rss,tensorCounts,mainThreadTicks:ticks}));
 } finally { clearInterval(timer); await runtime.dispose(); }
 // A new runtime must load its own usable model after disposal.
-const next=await definition.stages.post_save.createInstance({id:"replacement",config,services:{images:{sharp}}});
+const next=await definition.module.stages.post_save.createInstance({id:"replacement",config,services});
 try {assert.equal((await next.process(input,context)).status,"pass");} finally {await next.dispose();}
 `,
   );

@@ -8,7 +8,7 @@ Build and test commands are in the [repository README](README.md#development).
 
 Each plugin maintains `README.md` in English and `README.zh-CN.md` in Chinese. Keep their structure, configuration and behavior descriptions aligned with the code.
 
-Start with the plugin name, language links, a short description, and its ID, type and supported stages. Use these sections in order:
+Start with the plugin name, language links, a short description, and its ID, kind, and stages (for processors). Use these sections in order:
 
 | Section | Content |
 | --- | --- |
@@ -25,4 +25,4 @@ Plugin READMEs are the source for plugin-specific details. The main site maintai
 
 Link to the main site's [pipeline guide (中文)](https://llleixx.github.io/picloom/guide/pipelines.html) for shared timing and disposition rules instead of duplicating them. Keep plugin-specific exceptions in its README.
 
-When adding a plugin, update the extension lists in both root READMEs and the main site's plugin list and sidebar. When changing behavior or configuration, update both plugin languages. Before committing, check links and compare documented fields and defaults with the schema; build the documentation site when changing its pages or navigation.
+When adding a plugin, update the extension lists in both root READMEs and the main site's plugin list and sidebar. When changing behavior or configuration, update both plugin languages.

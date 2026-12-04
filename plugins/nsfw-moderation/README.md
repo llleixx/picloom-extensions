@@ -52,8 +52,8 @@ Each instance reviews images serially and reuses its model, loading it on first 
 
 ## Development
 
-Shared commands are in the [repository development guide](../../README.md#development). This plugin's type checks, tests and builds first generate `.generated/worker.ts`, embedding CPU inference code and MobileNetV2 in the ZIP. Generated files are not committed; installation needs no additional npm dependencies.
+Shared commands are in the [repository development guide](../../README.md#development). The build bundles the CPU backend and MobileNetV2 model into `workers/classifier.js` and writes the bundled dependencies’ licenses to `THIRD_PARTY_NOTICES`.
 
-After building, run `bun scripts/verify-package.ts` in this directory to verify independent ZIP loading, offline inference and resource release, and report timing, memory and package sizes. Set `PICLOOM_SOURCE_DIR` to also verify installation and post-save pipelines in a temporary host without accessing preview data. Simulated scores test decisions; real-model tests check the runtime path. Neither establishes detection accuracy.
+After building, run `bun scripts/verify-package.ts` in this directory to verify independent ZIP loading, offline inference and resource release, and report timing, memory and package sizes. Set `PICLOOM_SOURCE_DIR` to also verify installation and post-save pipelines in a temporary host without accessing preview data. Simulated scores test decisions; real-model tests check the runtime path.
 
-The model comes from [NSFWJS](https://github.com/infinitered/nsfwjs), with inference provided by [TensorFlow.js](https://github.com/tensorflow/tfjs). The artifact's `thirdPartyNotices` export includes dependency licenses. `licenses/` retains Apache 2.0 text and the TensorFlow.js Layers dual license absent from the npm packages; the latter comes from the corresponding upstream version.
+The model comes from [NSFWJS](https://github.com/infinitered/nsfwjs), with inference provided by [TensorFlow.js](https://github.com/tensorflow/tfjs). `licenses/` retains Apache 2.0 text and the TensorFlow.js Layers dual license absent from the npm packages; the latter comes from the corresponding upstream version.

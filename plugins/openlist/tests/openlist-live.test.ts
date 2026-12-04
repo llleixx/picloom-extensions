@@ -1,8 +1,9 @@
-import sharp from "sharp";
 import { test, expect } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { openListStorage } from "../src/index";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
 import type { Locator } from "@picloom/plugin-sdk";
+import { services as makeServices } from "../../../tests/services";
+import { openListStorage } from "../src/index";
 
 test.skipIf(process.env.OPENLIST_LIVE !== "1")(
   "OpenList real endpoint upload/read/delete smoke",
@@ -14,23 +15,12 @@ test.skipIf(process.env.OPENLIST_LIVE !== "1")(
       throw new Error(
         "OPENLIST_ENDPOINT, OPENLIST_ROOT and OPENLIST_TOKEN are required",
       );
-    const config = { endpoint, root, timeoutMs: 30000 };
-    expect(await openListStorage.validateConfig!(config)).toEqual([]);
-    const runtime = await openListStorage.createInstance({
+    const config = { endpoint, root, redirect: true, timeoutMs: 30000 };
+    expect(await openListStorage.module.validateConfig!({ ...config, token })).toEqual([]);
+    const runtime = await openListStorage.module.createInstance({
       id: "openlist-live",
       config,
-      services: {
-        images: { sharp },
-        log() {},
-        async readSecrets() {
-          return { value: { token }, version: 1 };
-        },
-        async updateSecrets() {},
-        async readState() {
-          return { value: {}, version: 1 };
-        },
-        async updateState() {},
-      },
+      services: makeServices({ token }),
     });
     const fileId = randomUUID();
     const storageKey = fileId + ".svg";
@@ -49,17 +39,12 @@ test.skipIf(process.env.OPENLIST_LIVE !== "1")(
           operationId: fileId,
           fileId,
           storageKey,
-          file: {
-            metadata: {
-              byteSize: bytes.length,
-              mimeType: "image/svg+xml",
-              width: 1,
-              height: 1,
-            },
-            async openRead() {
-              return new Blob([bytes]).stream();
-            },
-          },
+          file: createMemoryFile(bytes, {
+            byteSize: bytes.length,
+            mimeType: "image/svg+xml",
+            width: 1,
+            height: 1,
+          }),
         },
         context,
       );

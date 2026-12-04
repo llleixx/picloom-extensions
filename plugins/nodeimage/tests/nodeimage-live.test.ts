@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
 import sharp from "sharp";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
 import { services, image } from "../../../tests/services";
 import definition from "../src";
 const enabled = !!process.env.NODEIMAGE_TEST_KEY;
@@ -7,7 +8,7 @@ const enabled = !!process.env.NODEIMAGE_TEST_KEY;
   "real NodeImage upload, redirect, stream and unsupported deletion",
   async () => {
     const png = await image();
-    const runtime = await definition.createInstance({
+    const runtime = await definition.module.createInstance({
       id: "live",
       config: { redirect: true, timeoutMs: 30000 },
       services: services({ apiKey: process.env.NODEIMAGE_TEST_KEY! }),
@@ -27,17 +28,12 @@ const enabled = !!process.env.NODEIMAGE_TEST_KEY;
               fileId: crypto.randomUUID(),
               operationId: crypto.randomUUID(),
               storageKey,
-              file: {
-                metadata: {
-                  mimeType: "image/png",
-                  byteSize: png.length,
-                  width: 40,
-                  height: 20,
-                },
-                async openRead() {
-                  return new Blob([new Uint8Array(png)]).stream();
-                },
-              },
+              file: createMemoryFile(png, {
+                mimeType: "image/png",
+                byteSize: png.length,
+                width: 40,
+                height: 20,
+              }),
             },
             ctx,
           );

@@ -1,16 +1,12 @@
-import manifest from "../plugin.json";
-import type { Definition } from "@picloom/plugin-sdk";
-import { createRuntime, type Settings } from "./runtime";
-export { thirdPartyNotices } from "../.generated/worker";
+import { definePlugin } from "@picloom/plugin-sdk";
+import { createRuntime } from "./runtime";
 
-const definition: Definition<"processor"> = {
-  id: manifest.id,
-  version: manifest.version,
+export default definePlugin({
+  id: "picloom.nsfw-moderation",
+  version: "1.1.0",
   kind: "processor",
-  apiVersion: 1,
+  author: "Picloom",
   defaultLocale: "en-US",
-  nameKey: "package.name",
-  descriptionKey: "package.description",
   messages: {
     "en-US": {
       "package.name": "Local NSFW Moderation",
@@ -158,9 +154,8 @@ const definition: Definition<"processor"> = {
         additionalProperties: false,
       },
       async createInstance({ config, services }) {
-        return createRuntime(config as unknown as Settings, services);
+        return createRuntime(config, services);
       },
     },
   },
-};
-export default definition;
+});

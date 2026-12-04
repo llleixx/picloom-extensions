@@ -1,4 +1,5 @@
 import { test, expect, spyOn } from "bun:test";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
 import { services, image } from "../../../tests/services";
 import definition from "../src";
 
@@ -49,7 +50,7 @@ test("NodeImage storage: upload, redirect, stream, retryable writes and unsuppor
     });
   }) as typeof fetch);
   try {
-    const runtime = await definition.createInstance({
+    const runtime = await definition.module.createInstance({
       id: "test",
       config: { redirect: true, timeoutMs: 30000 },
       services: services({ apiKey: "test-key" }),
@@ -59,22 +60,18 @@ test("NodeImage storage: upload, redirect, stream, retryable writes and unsuppor
       requestId: "test",
       log() {},
     };
+    const file = createMemoryFile(png, {
+      byteSize: png.length,
+      mimeType: "image/png",
+      width: 40,
+      height: 20,
+    });
     const written = await runtime.write(
       {
         operationId: "first",
         fileId: "file",
         storageKey: "a.png",
-        file: {
-          metadata: {
-            byteSize: png.length,
-            mimeType: "image/png",
-            width: 40,
-            height: 20,
-          },
-          async openRead() {
-            return new Blob([new Uint8Array(png)]).stream();
-          },
-        },
+        file,
       },
       ctx,
     );
@@ -102,17 +99,7 @@ test("NodeImage storage: upload, redirect, stream, retryable writes and unsuppor
             operationId: "op",
             fileId: "id",
             storageKey: "a.png",
-            file: {
-              metadata: {
-                byteSize: png.length,
-                mimeType: "image/png",
-                width: 40,
-                height: 20,
-              },
-              async openRead() {
-                return new Blob([new Uint8Array(png)]).stream();
-              },
-            },
+            file,
           },
           ctx,
         ),

@@ -1,5 +1,4 @@
 import { PluginError } from "@picloom/plugin-sdk";
-import workerSource from "../.generated/worker";
 
 export const classes = [
   "Drawing",
@@ -39,19 +38,16 @@ export function readScores(value: unknown): Scores {
 /** One request at a time; the runtime owns serialization across whole files. */
 export class WorkerClassifier implements Classifier {
   private worker?: Worker;
-  private url?: string;
   private ready = false;
   private rejectPending?: (error: unknown) => void;
 
-  constructor(private readonly source = workerSource) {}
+  constructor(private readonly createWorker: () => Worker) {}
 
   private stop() {
     const worker = this.worker;
     this.worker = undefined;
     this.ready = false;
     worker?.terminate();
-    if (this.url) URL.revokeObjectURL(this.url);
-    this.url = undefined;
   }
 
   private exchange(signal: AbortSignal, pixels?: Uint8Array): Promise<unknown> {
@@ -72,16 +68,13 @@ export class WorkerClassifier implements Classifier {
       signal.addEventListener("abort", abort, { once: true });
       try {
         if (!this.worker) {
-          this.url = URL.createObjectURL(
-            new Blob([this.source], { type: "application/javascript" }),
-          );
-          this.worker = new Worker(this.url);
+          this.worker = this.createWorker();
           this.worker.onerror = () => {
             if (this.worker !== worker) return;
             const error = new PluginError(
               "FAILED",
               "NSFW worker exited unexpectedly",
-              true,
+              { retryable: true },
             );
             if (this.rejectPending) this.rejectPending(error);
             else this.stop();
@@ -92,7 +85,7 @@ export class WorkerClassifier implements Classifier {
             const error = new PluginError(
               "FAILED",
               "NSFW worker exited unexpectedly",
-              true,
+              { retryable: true },
             );
             if (this.rejectPending) this.rejectPending(error);
             else this.stop();

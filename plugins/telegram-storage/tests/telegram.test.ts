@@ -1,7 +1,8 @@
-import sharp from "sharp";
 import { afterEach, expect, spyOn, test } from "bun:test";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
+import type { FileInput } from "@picloom/plugin-sdk";
+import { services as makeServices } from "../../../tests/services";
 import { telegramStorage } from "../src/index";
-import type { FileInput, InstanceServices } from "@picloom/plugin-sdk";
 
 const botToken = "123456:test-secret-token";
 const bytes = new Uint8Array([1, 2, 3, 4]);
@@ -10,29 +11,13 @@ const context = {
   requestId: "test",
   log() {},
 };
-const services: InstanceServices = {
-  images: { sharp },
-  log() {},
-  async readSecrets() {
-    return { value: { botToken }, version: 1 };
-  },
-  async updateSecrets() {},
-  async readState() {
-    return { value: {}, version: 1 };
-  },
-  async updateState() {},
-};
-const file: FileInput = {
-  metadata: {
-    byteSize: bytes.length,
-    mimeType: "image/png",
-    width: 1,
-    height: 1,
-  },
-  async openRead() {
-    return new Blob([bytes]).stream();
-  },
-};
+const services = makeServices({ botToken });
+const file: FileInput = createMemoryFile(bytes, {
+  byteSize: bytes.length,
+  mimeType: "image/png",
+  width: 1,
+  height: 1,
+});
 const writeInput = {
   operationId: "op",
   fileId: "local-file",
@@ -47,7 +32,7 @@ const locator = {
   mimeType: "image/png",
 };
 const runtime = () =>
-  telegramStorage.createInstance({
+  telegramStorage.module.createInstance({
     id: "test",
     config: { chatId: "-100123", timeoutMs: 30000 },
     services,
@@ -124,8 +109,6 @@ test("Telegram auto and forced stream reads proxy files without a token-bearing 
     );
     expect(result.type).toBe("stream");
     if (result.type !== "stream") throw new Error();
-    expect(result.mimeType).toBe("image/png");
-    expect(result.byteSize).toBe(bytes.length);
     expect(
       new Uint8Array(await new Response(result.stream).arrayBuffer()),
     ).toEqual(bytes);

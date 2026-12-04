@@ -1,8 +1,8 @@
 import { test, expect } from "bun:test";
 import sharp from "sharp";
-import { services, image } from "../../../tests/services";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
+import { services, image, pipelineData } from "../../../tests/services";
 import definition from "../src";
-import { pipelineData } from "../../../tests/services";
 
 const enabled = process.env.TENCENT_LIVE === "1";
 (enabled ? test : test.skip)(
@@ -15,35 +15,22 @@ const enabled = process.env.TENCENT_LIVE === "1";
       throw new Error(
         "Set TENCENT_SECRET_ID, TENCENT_SECRET_KEY and TENCENT_BIZ_TYPE",
       );
-    const png = await image();
+    await image();
     try {
-      const setup = {
-        config: {
-          submissionMode: "content",
-          maxContentMiB: 5,
-          blockAction: "block",
-          timeoutMs: 30000,
-          interval: 5,
-          maxFrames: 5,
-          bizType,
-          region: process.env.TENCENT_REGION ?? "ap-guangzhou",
-        },
-        secretEdits: {
-          "/secretId": { action: "replace", value: secretId },
-          "/secretKey": { action: "replace", value: secretKey },
-        },
-      };
-      const runtime = await definition.stages.post_save!.createInstance({
+      const config = {
+        submissionMode: "content",
+        maxContentMiB: 5,
+        blockAction: "block",
+        timeoutMs: 30000,
+        interval: 5,
+        maxFrames: 5,
+        bizType,
+        region: process.env.TENCENT_REGION ?? "ap-guangzhou",
+      } as const;
+      const runtime = await definition.module.stages.post_save.createInstance({
         id: "test",
-        config: setup.config,
-        services: services(
-          Object.fromEntries(
-            Object.entries(setup.secretEdits).map(([key, edit]) => [
-              key.slice(1),
-              edit.value,
-            ]),
-          ),
-        ),
+        config,
+        services: services({ secretId, secretKey }),
       });
       try {
         const png = await sharp({
@@ -66,20 +53,15 @@ const enabled = process.env.TENCENT_LIVE === "1";
             currentDisposition: "pass" as const,
             previousResults: [],
             limits: { maxDimension: 20000, maxPixels: 40000000 },
-            async createOutput() {
+            async writeOutput() {
               throw new Error("Unexpected image replacement");
             },
-            file: {
-              metadata: {
-                mimeType: "image/png",
-                byteSize: png.length,
-                width: 256,
-                height: 256,
-              },
-              async openRead() {
-                return new Blob([new Uint8Array(png)]).stream();
-              },
-            },
+            file: createMemoryFile(png, {
+              mimeType: "image/png",
+              byteSize: png.length,
+              width: 256,
+              height: 256,
+            }),
           },
           {
             signal: new AbortController().signal,

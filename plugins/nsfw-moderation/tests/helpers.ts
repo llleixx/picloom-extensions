@@ -1,4 +1,5 @@
 import type { FileInput, PostSavePlugin } from "@picloom/plugin-sdk";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
 import { pipelineData } from "../../../tests/services";
 import type { Settings } from "../src/runtime";
 import type { Scores } from "../src/classifier";
@@ -19,17 +20,12 @@ export const safeScores = (): Scores => ({
   Sexy: 0.01,
 });
 export function file(bytes: Uint8Array): FileInput {
-  return {
-    metadata: {
-      byteSize: bytes.length,
-      mimeType: null,
-      width: null,
-      height: null,
-    },
-    async openRead() {
-      return new Blob([new Uint8Array(bytes)]).stream();
-    },
-  };
+  return createMemoryFile(bytes, {
+    byteSize: bytes.length,
+    mimeType: null,
+    width: null,
+    height: null,
+  });
 }
 export function input(
   source: FileInput,
@@ -48,7 +44,7 @@ export function input(
     currentDisposition: "pass",
     previousResults: [],
     limits: { maxDimension: 20000, maxPixels: 40000000 },
-    async createOutput() {
+    async writeOutput() {
       throw new Error("Unexpected image replacement");
     },
     file: source,

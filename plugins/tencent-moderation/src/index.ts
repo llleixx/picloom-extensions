@@ -1,12 +1,12 @@
-import manifest from "../plugin.json";
-import { isPluginError } from "@picloom/plugin-sdk";
 import { createHash, createHmac } from "node:crypto";
 import {
+  definePlugin,
+  isPluginError,
   PluginError,
   type Config,
-  type Definition,
   type FileInput,
 } from "@picloom/plugin-sdk";
+import { timeoutSignal } from "@picloom/plugin-sdk/http";
 
 const endpoint = "https://ims.tencentcloudapi.com";
 const sha256 = (value: string) =>
@@ -42,40 +42,11 @@ function headers(
     "x-tc-timestamp": String(timestamp),
   };
 }
-async function content(file: FileInput, signal: AbortSignal, limit: number) {
-  const tooLarge = () =>
-    new PluginError(
-      "RESOURCE_LIMIT",
-      "Image exceeds the configured content submission limit",
-      false,
-    );
-  if (file.metadata.byteSize !== null && file.metadata.byteSize > limit)
-    throw tooLarge();
-  const stream = await file.openRead();
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const abort = () => {
-    void reader.cancel().catch(() => {});
-  };
-  signal.addEventListener("abort", abort, { once: true });
-  try {
-    while (true) {
-      signal.throwIfAborted();
-      const { value, done } = await reader.read();
-      signal.throwIfAborted();
-      if (done) break;
-      size += value.byteLength;
-      if (size > limit) throw tooLarge();
-      chunks.push(value);
-    }
-    return Buffer.concat(chunks, size).toString("base64");
-  } finally {
-    signal.removeEventListener("abort", abort);
-    await reader.cancel();
-    reader.releaseLock();
-  }
+
+async function content(file: FileInput, signal: AbortSignal, maxBytes: number) {
+  return Buffer.from(await file.readBytes({ maxBytes, signal })).toString("base64");
 }
+
 function apiError(code: string): PluginError {
   if (code === "ResourceUnavailable.ImageDownloadError")
     return new PluginError(
@@ -83,7 +54,9 @@ function apiError(code: string): PluginError {
       "Tencent Cloud could not download the image. Check that its public URL is reachable.",
     );
   if (code.startsWith("RequestLimitExceeded"))
-    return new PluginError("RATE_LIMITED", "Request rate exceeded", true);
+    return new PluginError("RATE_LIMITED", "Request rate exceeded", {
+      retryable: true,
+    });
   if (/^(ResourceInsufficient|LimitExceeded)/.test(code))
     return new PluginError("RESOURCE_LIMIT", "Service quota exceeded");
   if (code.startsWith("UnsupportedOperation"))
@@ -101,18 +74,19 @@ function apiError(code: string): PluginError {
       "INVALID_INPUT",
       "Tencent Cloud rejected the image or request parameters",
     );
-  return new PluginError(
-    "SERVICE",
-    "Tencent Cloud moderation failed",
-    /^(InternalError|RequestLimitExceeded)/.test(code) ||
+  return new PluginError("SERVICE", "Tencent Cloud moderation failed", {
+    retryable:
+      /^(InternalError|RequestLimitExceeded)/.test(code) ||
       code === "ResourceUnavailable.ModelCallFailed",
-  );
+  });
 }
 
-export const tencentModeration: Definition<"processor"> = {
+export const tencentModeration = definePlugin({
+  id: "picloom.tencent-moderation",
+  version: "1.1.0",
+  kind: "processor",
+  author: "Picloom",
   defaultLocale: "en-US",
-  nameKey: "package.name",
-  descriptionKey: "package.description",
   messages: {
     "en-US": {
       "package.name": "Tencent Cloud Moderation",
@@ -169,12 +143,6 @@ export const tencentModeration: Definition<"processor"> = {
       "settings.maxFrames.description": "只审核抽样帧；增加帧数可能增加用量。",
     },
   },
-
-  id: manifest.id,
-
-  kind: "processor",
-  version: manifest.version,
-  apiVersion: 1,
   stages: {
     post_save: {
       configSchemaVersion: 1,
@@ -184,21 +152,18 @@ export const tencentModeration: Definition<"processor"> = {
           secretId: {
             "x-ui": { labelKey: "settings.secretId.label" },
             type: "string",
-
             minLength: 1,
             "x-sensitive": true,
           },
           secretKey: {
             "x-ui": { labelKey: "settings.secretKey.label" },
             type: "string",
-
             minLength: 1,
             "x-sensitive": true,
           },
           region: {
             "x-ui": { labelKey: "settings.region.label", advanced: true },
             type: "string",
-
             minLength: 1,
             default: "ap-guangzhou",
           },
@@ -208,7 +173,6 @@ export const tencentModeration: Definition<"processor"> = {
               descriptionKey: "settings.bizType.description",
             },
             type: "string",
-
             minLength: 1,
           },
           submissionMode: {
@@ -221,7 +185,6 @@ export const tencentModeration: Definition<"processor"> = {
               ],
             },
             type: "string",
-
             enum: ["content", "url"],
             default: "content",
           },
@@ -231,7 +194,6 @@ export const tencentModeration: Definition<"processor"> = {
               descriptionKey: "settings.maxContentMiB.description",
             },
             type: "integer",
-
             minimum: 1,
             maximum: 20,
             default: 5,
@@ -246,14 +208,12 @@ export const tencentModeration: Definition<"processor"> = {
               ],
             },
             type: "string",
-
             enum: ["block", "delete"],
             default: "block",
           },
           timeoutMs: {
             "x-ui": { labelKey: "settings.timeoutMs.label", advanced: true },
             type: "integer",
-
             minimum: 100,
             maximum: 120000,
             default: 30000,
@@ -261,7 +221,6 @@ export const tencentModeration: Definition<"processor"> = {
           interval: {
             "x-ui": { labelKey: "settings.interval.label", advanced: true },
             type: "integer",
-
             minimum: 1,
             maximum: 1000,
             default: 5,
@@ -273,7 +232,6 @@ export const tencentModeration: Definition<"processor"> = {
               advanced: true,
             },
             type: "integer",
-
             minimum: 1,
             maximum: 400,
             default: 5,
@@ -293,7 +251,6 @@ export const tencentModeration: Definition<"processor"> = {
         ],
         additionalProperties: false,
       },
-
       async createInstance({ config, services }) {
         return {
           async process(input, ctx) {
@@ -306,11 +263,8 @@ export const tencentModeration: Definition<"processor"> = {
                 "INVALID_CONFIG",
                 "Configure a site or image origin for background URL delivery.",
               );
-            const secrets = (await services.readSecrets()).value;
-            const signal = AbortSignal.any([
-              ctx.signal,
-              AbortSignal.timeout(Number(config.timeoutMs)),
-            ]);
+            const secrets = await services.readSecrets();
+            const signal = timeoutSignal(ctx.signal, Number(config.timeoutMs));
             let payload: any;
             try {
               signal.throwIfAborted();
@@ -347,12 +301,12 @@ export const tencentModeration: Definition<"processor"> = {
                 throw new PluginError(
                   "SERVICE",
                   "Tencent Cloud returned an HTTP error",
-                  response.status === 429 || response.status >= 500,
+                  { retryable: response.status === 429 || response.status >= 500 },
                 );
               }
               try {
                 payload = await response.json();
-              } catch (error) {
+              } catch {
                 signal.throwIfAborted();
                 throw new PluginError(
                   "INVALID_DATA",
@@ -365,7 +319,7 @@ export const tencentModeration: Definition<"processor"> = {
               throw new PluginError(
                 "NETWORK",
                 "Tencent Cloud request failed or timed out",
-                true,
+                { retryable: true },
               );
             }
             const result = payload?.Response;
@@ -418,6 +372,6 @@ export const tencentModeration: Definition<"processor"> = {
       },
     },
   },
-};
+});
 
 export default tencentModeration;

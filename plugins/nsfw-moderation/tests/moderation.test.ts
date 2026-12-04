@@ -144,7 +144,9 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
       context(),
     ),
   ).rejects.toMatchObject({ code: "INVALID_DATA", retryable: false });
-  const failure = new PluginError("NETWORK", "Test storage failure", true);
+  const failure = new PluginError("NETWORK", "Test storage failure", {
+    retryable: true,
+  });
   await expect(
     runtime.process(
       input({
@@ -214,6 +216,9 @@ test("timeout is nonretryable; disposal cancels a pending read and releases its 
           cancelled++;
         },
       });
+    },
+    async readBytes() {
+      throw Error("unexpected");
     },
   };
   const classifier: Classifier = {

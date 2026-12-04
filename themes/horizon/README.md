@@ -6,11 +6,13 @@ A Vue 3 theme for Picloom home and login pages, with four bundled anime landscap
 
 ## Install / 安装
 
-Install `picloom.horizon-<version>.zip` as Owner in **Themes**, configure, preview and apply. Each version starts with its own defaults. Build the ZIP with the commands below.
+Install `picloom.horizon-<version>.zip` as Owner in **Configuration → Themes**, configure, preview and apply. Each version starts with its own defaults. Build the ZIP with the commands below.
 
-以 Owner 在 **管理后台 → 主题** 安装 ZIP，配置、预览并应用。每个版本从自己的默认配置开始。ZIP 可按下方命令构建。
+以 Owner 在 **配置 → 主题** 安装 ZIP，配置、预览并应用。每个版本从自己的默认配置开始。ZIP 可按下方命令构建。
 
-Site name, description, Logo, favicon and language are configured in **Site settings**. 网站名称、简介、Logo、favicon 和语言在 **站点设置** 中配置。详细步骤见[使用主题](https://llleixx.github.io/picloom/guide/themes.html)。
+Site name, description, Logo, favicon and language are configured in **Administration → Settings** (**Website**). See [using themes (中文)](https://llleixx.github.io/picloom/guide/themes.html) for full instructions.
+
+网站名称、简介、Logo、favicon 和语言在 **管理 → 设置** 的 **「网站」** 分区配置。详细步骤见[使用主题](https://llleixx.github.io/picloom/guide/themes.html)。
 
 Choose the copy format and auto-copy setting at the top-right of the drop area. Signed-in users can select or create tags and collections beside the upload profile dropdown. Selected items can be removed directly; use the count to see more. Selection opens in a compact popover on desktop and a bottom sheet on mobile.
 
@@ -24,20 +26,24 @@ Choose the copy format and auto-copy setting at the top-right of the drop area. 
 | Home description / 首页说明 | Reads the current language’s site description from site settings / 使用站点设置中当前语言的站点简介 |
 | Login heading and description / 登录标题与说明 | Independent localized theme fields / 独立的多语言主题配置 |
 | Rotation / 自动轮换 | On by default, every 6 seconds; configurable from 5–60 seconds / 默认开启，每 6 秒轮换，可设为 5–60 秒 |
-| Shade / 遮罩浓度 | Additional dark overlay for readability / 调整背景上的深色遮罩 |
+| Shade / 遮罩浓度 | Additional dark overlay for readability; `0.18` by default, configurable from `0–0.6` / 调整背景上的深色遮罩；默认 `0.18`，范围 `0–0.6` |
 | Backgrounds / 背景列表 | Add, remove and reorder scenes; each has an image address, optional localized name and accent palette / 可增删、排序；每项包含图片地址、可选双语名称和配色 |
 
 The default list contains four local illustrations and needs no image service. Background addresses accept package asset paths or HTTP(S) URLs. Empty names use numbered labels. Failed images are skipped; an empty list or all failed images shows a gradient. Slideshow controls appear only with at least two loaded images. Rotation pauses when the document is hidden, and reduced-motion preference disables initial autoplay and transitions.
 
 默认包含四张本地插画，无需图片服务。背景可填包内资源路径或 HTTP(S) 地址。名称留空显示编号；加载失败会跳过，列表为空或全部失败时显示渐变背景。至少两张图片加载成功才显示轮播控件。页面隐藏时暂停播放；减少动态效果偏好会关闭初始自动播放和过渡。
 
-Cleared text stays empty without another language’s fallback. The theme does not change the site name, browser title or host light/dark preference. All theme configuration and assets may be public; do not store credentials in them. [Design and original image prompts / 设计与原始素材提示词](DESIGN.md) documents the illustrations and visual behavior.
+The four bundled illustrations (`cloud-sea.webp`, `star-lake.webp`, `dawn-valley.webp`, and `aurora-fjord.webp` in `public/assets/`) were generated with the built-in `imagegen` tool and packaged at 1672 × 941 as lossy WebP (quality 100). Custom backgrounds work best as wide landscape images with a quieter right side behind the panel.
 
-清空的文案保持为空，不跨语言回退。主题不会修改站点名称、浏览器标题或宿主明暗偏好。主题配置和资源可能公开，不要保存凭据。
+内置四张插画（`public/assets/` 下的 `cloud-sea.webp`、`star-lake.webp`、`dawn-valley.webp`、`aurora-fjord.webp`）由内置 `imagegen` 工具生成，以 1672 × 941 分辨率、WebP 有损质量 100 随包提供。自定义背景建议使用右侧相对留白的横幅图片，便于衬托操作面板。
+
+Missing translations fall back to the theme’s default language (`en-US`) or another non-empty translation; clearing all languages leaves the text empty. The theme does not change the site name, browser title or host light/dark preference. All theme configuration and assets may be public; do not store credentials in them.
+
+未填写的语言按主题默认语言（`en-US`）或其他非空译文回退，全部语言均清空时保持为空。主题不会修改站点名称、浏览器标题或宿主明暗偏好。主题配置和资源可能公开，不要保存凭据。
 
 ## Develop / 开发
 
-Use Bun 1.4.4+. From the extensions repository root / 使用 Bun 1.4.4+，在扩展仓库根目录执行：
+Use Bun 1.4.5+. From the extensions repository root / 使用 Bun 1.4.5+，在扩展仓库根目录执行：
 
 ```sh
 bun install --frozen-lockfile
@@ -60,6 +66,6 @@ bun run preview
 
 本地 `dev` 与 `preview` 均由 `@picloom/theme-tools` 提供模拟宿主，上传和登录不连接 Picloom。默认端口 `5173`，占用时可用 `bun run dev --port 5174`。`preview` 读取已有 `dist/package/`，修改源码后须重新构建；类型检查独立执行。
 
-Edit `src/Page.vue`, `src/style.css` and `theme.json`. `dev/config.json` is initialized from the theme’s Schema only when absent; later edits do not restore deleted values. Keep existing preview configuration in sync when adding fields.
+Edit `src/index.ts`, `src/Page.vue`, and `src/style.css`. `dev/config.json` is initialized from the theme’s Schema only when absent; later edits do not restore deleted values. Keep existing preview configuration in sync when adding fields.
 
-修改 Vue 页面、样式和 `theme.json`。只有缺少 `dev/config.json` 时才按 Schema 默认值初始化；已有文件不补回被清空的值，新增字段后需自行调整本地配置。
+修改 `src/index.ts`、`src/Page.vue` 和 `src/style.css`。只有缺少 `dev/config.json` 时才按 Schema 默认值初始化；已有文件不补回被清空的值，新增字段后需自行调整本地配置。

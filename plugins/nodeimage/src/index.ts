@@ -1,13 +1,13 @@
-import { withMultipart } from "../../../shared/multipart";
-import manifest from "../plugin.json";
-import { isPluginError } from "@picloom/plugin-sdk";
 import {
+  definePlugin,
+  isPluginError,
   PluginError,
-  type Definition,
   type Locator,
 } from "@picloom/plugin-sdk";
+import { safeHttpUrl, timeoutSignal, withMultipart } from "@picloom/plugin-sdk/http";
 
 const apiOrigin = "https://api.nodeimage.com";
+
 function locatorId(storageKey: string, locator: Locator): string {
   const id =
     locator === null
@@ -16,24 +16,20 @@ function locatorId(storageKey: string, locator: Locator): string {
         ? locator.imageId
         : undefined;
   if (typeof id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(id))
-    throw new PluginError("INVALID_INPUT", "Invalid NodeImage image ID", false);
+    throw new PluginError("INVALID_INPUT", "Invalid NodeImage image ID");
   return id;
 }
+
 function imageUrl(value: unknown): string {
-  if (typeof value !== "string")
-    throw new PluginError("INVALID_DATA", "Missing NodeImage image URL");
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password) throw 0;
-    return url.href;
-  } catch {
-    throw new PluginError("INVALID_DATA", "Invalid NodeImage image URL");
-  }
+  return safeHttpUrl(value, { httpsOnly: true });
 }
-export const nodeImageStorage: Definition<"storage"> = {
+
+export const nodeImageStorage = definePlugin({
+  id: "picloom.nodeimage",
+  version: "1.1.0",
+  kind: "storage",
+  author: "Picloom",
   defaultLocale: "en-US",
-  nameKey: "package.name",
-  descriptionKey: "package.description",
   messages: {
     "en-US": {
       "package.name": "NodeImage Storage",
@@ -52,12 +48,6 @@ export const nodeImageStorage: Definition<"storage"> = {
       "settings.timeoutMs.label": "超时（毫秒）",
     },
   },
-
-  id: manifest.id,
-
-  kind: "storage",
-  version: manifest.version,
-  apiVersion: 1,
   configSchemaVersion: 1,
   configSchema: {
     type: "object",
@@ -65,20 +55,17 @@ export const nodeImageStorage: Definition<"storage"> = {
       apiKey: {
         "x-ui": { labelKey: "settings.apiKey.label" },
         type: "string",
-
         minLength: 1,
         "x-sensitive": true,
       },
       redirect: {
         "x-ui": { labelKey: "settings.redirect.label" },
         type: "boolean",
-
         default: true,
       },
       timeoutMs: {
         "x-ui": { labelKey: "settings.timeoutMs.label", advanced: true },
         type: "integer",
-
         minimum: 100,
         maximum: 120000,
         default: 30000,
@@ -87,16 +74,15 @@ export const nodeImageStorage: Definition<"storage"> = {
     required: ["apiKey", "redirect", "timeoutMs"],
     additionalProperties: false,
   },
-
   async createInstance({ config, services }) {
     const signalFor = (signal: AbortSignal) =>
-      AbortSignal.any([signal, AbortSignal.timeout(Number(config.timeoutMs))]);
+      timeoutSignal(signal, Number(config.timeoutMs));
     async function request(
       path: string,
       init: RequestInit,
       signal: AbortSignal,
     ) {
-      const secrets = (await services.readSecrets()).value;
+      const secrets = await services.readSecrets();
       const headers = new Headers(init.headers);
       headers.set("X-API-Key", String(secrets.apiKey));
       return fetch(apiOrigin + path, {
@@ -135,7 +121,7 @@ export const nodeImageStorage: Definition<"storage"> = {
             ? "RATE_LIMITED"
             : "SERVICE",
         "NodeImage rejected the request",
-        status === 408 || status === 429 || status >= 500,
+        { retryable: status === 408 || status === 429 || status >= 500 },
       );
     }
     return {
@@ -169,7 +155,6 @@ export const nodeImageStorage: Definition<"storage"> = {
                 throw new PluginError(
                   "INVALID_DATA",
                   "Invalid NodeImage upload result",
-                  false,
                 );
               return {
                 locator: {
@@ -185,7 +170,7 @@ export const nodeImageStorage: Definition<"storage"> = {
           throw new PluginError(
             "NETWORK",
             "NodeImage upload request failed",
-            true,
+            { retryable: true },
           );
         }
       },
@@ -207,18 +192,12 @@ export const nodeImageStorage: Definition<"storage"> = {
           throw new PluginError(
             "SERVICE",
             "NodeImage download failed",
-            response.status >= 500,
+            { retryable: response.status >= 500 },
           );
         }
-        const length = response.headers.get("content-length");
         return {
           type: "stream",
           stream: response.body,
-          mimeType: response.headers.get("content-type") ?? undefined,
-          byteSize:
-            length !== null && /^\d+$/.test(length)
-              ? Number(length)
-              : undefined,
         };
       },
       async delete() {
@@ -229,6 +208,6 @@ export const nodeImageStorage: Definition<"storage"> = {
       },
     };
   },
-};
+});
 
 export default nodeImageStorage;

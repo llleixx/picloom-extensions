@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import type theme from "./index";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { Folder, Tag, X } from "lucide-vue-next";
-import type { OrganizationKind, ThemeContext } from "@picloom/theme-sdk";
+import type { OrganizationKind, ThemeContextOf } from "@picloom/theme-sdk";
+import { useTheme } from "@picloom/theme-sdk/vue";
 import OrganizationPicker from "./OrganizationPicker.vue";
 const { context: ctx } = defineProps<{
-  context: ThemeContext;
+  context: ThemeContextOf<typeof theme>;
   signedIn: boolean;
 }>();
+const { t } = useTheme(ctx);
 const root = ref<HTMLElement>(),
   dialog = ref<HTMLDialogElement>(),
   tagPicker = ref<InstanceType<typeof OrganizationPicker>>(),
@@ -100,7 +103,7 @@ onUnmounted(() => {
             aria-hidden="true"
           />
           {{
-            ctx.t(
+            t(
               group.kind === "tags"
                 ? "organization.addTags"
                 : "organization.addCollections",
@@ -117,7 +120,7 @@ onUnmounted(() => {
         class="hz-organization-chip"
         :class="{ 'hz-organization-chip-collection': item.kind === 'collections' }"
         :title="item.name"
-        :aria-label="ctx.t('organization.remove', { name: item.name })"
+        :aria-label="t('organization.remove', { name: item.name })"
         @click="picker(item.kind)?.toggle(item.id)"
       >
         <component :is="item.icon" :size="12" aria-hidden="true" />
@@ -131,20 +134,20 @@ onUnmounted(() => {
         aria-haspopup="dialog"
         @click="open(selected[3]!.kind)"
       >
-        {{ ctx.t("organization.more", { count: selected.length - 3 }) }}
+        {{ t("organization.more", { count: selected.length - 3 }) }}
       </button>
     </div>
     <dialog
       ref="dialog"
       class="hz-organization-dialog"
-      :aria-label="ctx.t('organization.title')"
+      :aria-label="t('organization.title')"
       @click="closeOutside"
     >
       <div class="hz-organization-heading">
         <div
           class="hz-organization-tabs"
           role="group"
-          :aria-label="ctx.t('organization.title')"
+          :aria-label="t('organization.title')"
         >
           <button
             v-for="group in groups"
@@ -159,14 +162,14 @@ onUnmounted(() => {
               :stroke-width="1.5"
               aria-hidden="true"
             />
-            {{ ctx.t(`organization.${group.kind}`) }}
+            {{ t(`organization.${group.kind}`) }}
             <span v-if="group.items.length">{{ group.items.length }}</span>
           </button>
         </div>
         <button
           type="button"
           class="hz-organization-close"
-          :aria-label="ctx.t('organization.close')"
+          :aria-label="t('organization.close')"
           @click="dialog?.close()"
         >
           <X :size="17" aria-hidden="true" />

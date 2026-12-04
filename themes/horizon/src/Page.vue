@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type theme from "./index";
 import OrganizationControls from "./OrganizationControls.vue";
 import CopySettings from "./CopySettings.vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
@@ -16,23 +17,19 @@ import {
   X,
   LoaderCircle,
 } from "lucide-vue-next";
-import type { Config, ThemeContext } from "@picloom/theme-sdk";
-const { context: ctx } = defineProps<{ context: ThemeContext }>();
-const state = ref(ctx.getSnapshot());
-const stop = ctx.subscribe((value) => {
-  state.value = value;
-});
+import {
+  extractClipboardUploads,
+  isEditableElement,
+  type ThemeContextOf,
+} from "@picloom/theme-sdk";
+import { useTheme } from "@picloom/theme-sdk/vue";
+const { context: ctx } = defineProps<{ context: ThemeContextOf<typeof theme> }>();
+const { state, t, localized, formatLink } = useTheme(ctx);
 function background(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return "";
   return /^https?:\/\//i.test(value) ? value : ctx.asset(value);
 }
-const scenes = (
-  Array.isArray(ctx.config.backgrounds) ? ctx.config.backgrounds : []
-)
-  .filter(
-    (item): item is Config =>
-      !!item && typeof item === "object" && !Array.isArray(item),
-  )
+const scenes = (ctx.config.backgrounds ?? [])
   .map((item) => ({
     url: background(item.url),
     name: item.name,
@@ -55,8 +52,8 @@ const sceneNumber = computed(() =>
 );
 function sceneName(scene: (typeof scenes)[number], index: number) {
   return (
-    ctx.localized(scene.name) ||
-    ctx.t("backgroundName", { number: String(index + 1).padStart(2, "0") })
+    localized(scene.name) ||
+    t("backgroundName", { number: String(index + 1).padStart(2, "0") })
   );
 }
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -103,7 +100,7 @@ function visibility() {
 function motion() {
   if (reduced.matches) paused.value = true;
 }
-function files(list: FileList | null | undefined) {
+function files(list: FileList | File[] | null | undefined) {
   if (list?.length && profile.value) ctx.uploads.add(Array.from(list));
 }
 function paste(e: ClipboardEvent) {
@@ -113,23 +110,17 @@ function paste(e: ClipboardEvent) {
     files(e.clipboardData.files);
     return;
   }
-  if ((e.target as HTMLElement)?.closest("input,textarea,[contenteditable]"))
-    return;
+  if (isEditableElement(e.target)) return;
   const text = e.clipboardData.getData("text/plain").trim();
   if (!text) return;
-  const urls = text.split(/\s+/);
+  const extracted = extractClipboardUploads(e.clipboardData);
   if (
-    !urls.every((value) => {
-      try {
-        return ["http:", "https:"].includes(new URL(value).protocol);
-      } catch {
-        return false;
-      }
-    })
+    !extracted.urls.length ||
+    extracted.urls.length !== text.split(/\s+/).length
   )
     return;
   e.preventDefault();
-  if (profile.value) ctx.uploads.addUrls(urls);
+  if (profile.value) ctx.uploads.addUrls(extracted.urls);
 }
 async function login() {
   const value = password.value;
@@ -148,7 +139,6 @@ onMounted(() => {
   reduced.addEventListener("change", motion);
 });
 onUnmounted(() => {
-  stop();
   clearInterval(timer);
   document.removeEventListener("visibilitychange", visibility);
   window.removeEventListener("paste", paste);
@@ -190,11 +180,11 @@ onUnmounted(() => {
           ><span class="hz-brand-divider"></span
           ><span class="hz-edition">HORIZON</span></a
         >
-        <nav class="hz-nav" :aria-label="ctx.t('navigation')">
+        <nav class="hz-nav" :aria-label="t('navigation')">
           <select
             v-if="state.locales.length > 1"
             :value="state.locale"
-            :aria-label="ctx.t('language')"
+            :aria-label="t('language')"
             @change="ctx.setLocale(($event.target as HTMLSelectElement).value)"
           >
             <option
@@ -220,7 +210,7 @@ onUnmounted(() => {
               )
             "
             >{{
-              ctx.t(
+              t(
                 state.user ? "app" : state.page === "home" ? "login" : "home",
               )
             }}<ArrowUpRight :size="16"
@@ -231,55 +221,55 @@ onUnmounted(() => {
         <section class="hz-story">
           <div class="hz-eyebrow">
             <span></span
-            >{{ ctx.t(state.page === "home" ? "eyebrow" : "welcome") }}
+            >{{ t(state.page === "home" ? "eyebrow" : "welcome") }}
           </div>
           <h1
             v-if="
               state.page === 'home'
-                ? ctx.localized(ctx.config.heading)
-                : ctx.localized(ctx.config.loginHeading)
+                ? localized(ctx.config.heading)
+                : localized(ctx.config.loginHeading)
             "
           >
             {{
               state.page === "home"
-                ? ctx.localized(ctx.config.heading)
-                : ctx.localized(ctx.config.loginHeading)
+                ? localized(ctx.config.heading)
+                : localized(ctx.config.loginHeading)
             }}
           </h1>
           <p
             v-if="
               state.page === 'home'
                 ? state.site.description
-                : ctx.localized(ctx.config.loginDescription)
+                : localized(ctx.config.loginDescription)
             "
             class="hz-description"
           >
             {{
               state.page === "home"
                 ? state.site.description
-                : ctx.localized(ctx.config.loginDescription)
+                : localized(ctx.config.loginDescription)
             }}
           </p>
           <div class="hz-story-note">
-            <span class="hz-line"></span>{{ ctx.t("note") }}
+            <span class="hz-line"></span>{{ t("note") }}
           </div>
         </section>
         <section
           class="hz-panel"
-          :aria-label="ctx.t(state.page === 'home' ? 'upload' : 'login')"
+          :aria-label="t(state.page === 'home' ? 'upload' : 'login')"
         >
           <div class="hz-panel-heading">
             <span class="hz-panel-symbol"
               ><Image v-if="state.page === 'home'" :size="19" /><ArrowRight
                 v-else
                 :size="19" /></span
-            ><span>{{ ctx.t(state.page === "home" ? "upload" : "login") }}</span
+            ><span>{{ t(state.page === "home" ? "upload" : "login") }}</span
             ><span class="hz-panel-number">{{
               state.page === "home" ? "01 / UPLOAD" : "02 / WELCOME"
             }}</span>
           </div>
           <template v-if="state.page === 'home'">
-            <p class="hz-panel-intro">{{ ctx.t("uploadIntro") }}</p>
+            <p class="hz-panel-intro">{{ t("uploadIntro") }}</p>
             <div
               class="hz-dropzone"
               :class="{ 'is-dragging': drag }"
@@ -295,7 +285,7 @@ onUnmounted(() => {
                   :format="state.copy.format"
                   :formats="state.copy.formats"
                   :auto="state.copy.auto"
-                  :t="ctx.t"
+                  :t="t"
                   @change="
                     (format, auto) => ctx.links.setPreferences(format, auto)
                   "
@@ -306,7 +296,7 @@ onUnmounted(() => {
                 :class="{ 'is-disabled': !profile }"
                 role="button"
                 tabindex="0"
-                :aria-label="ctx.t('choose')"
+                :aria-label="t('choose')"
                 :aria-disabled="!profile"
                 @click="profile && input?.click()"
                 @keydown.enter.self.prevent="profile && input?.click()"
@@ -315,10 +305,10 @@ onUnmounted(() => {
                 <div class="hz-upload-mark">
                   <Upload :size="27" :stroke-width="1.3" />
                 </div>
-                <strong>{{ ctx.t("drop") }}</strong
-                ><span>{{ ctx.t("paste") }}</span>
+                <strong>{{ t("drop") }}</strong
+                ><span>{{ t("paste") }}</span>
                 <span class="hz-choose"
-                  >{{ ctx.t("choose") }}<ArrowUpRight :size="16"
+                  >{{ t("choose") }}<ArrowUpRight :size="16"
                 /></span>
                 <input
                   ref="input"
@@ -338,7 +328,7 @@ onUnmounted(() => {
               <template #profile>
                 <select
                   class="hz-profile"
-                  :aria-label="ctx.t('profile')"
+                  :aria-label="t('profile')"
                   :value="state.selectedProfileId"
                   @change="
                     ctx.selectProfile(
@@ -347,7 +337,7 @@ onUnmounted(() => {
                   "
                 >
                   <option disabled value="">
-                    {{ ctx.t(state.loading ? "loading" : "selectProfile") }}
+                    {{ t(state.loading ? "loading" : "selectProfile") }}
                   </option>
                   <option
                     v-for="p in state.profiles"
@@ -358,7 +348,7 @@ onUnmounted(() => {
                     {{ p.name
                     }}{{
                       !p.available
-                        ? " · " + (p.reason || ctx.t("unavailable"))
+                        ? " · " + (p.reason || t("unavailable"))
                         : ""
                     }}
                   </option>
@@ -367,19 +357,19 @@ onUnmounted(() => {
             </OrganizationControls>
             <p v-if="state.error" class="hz-error" role="alert">
               {{ state.error }}
-              <button @click="ctx.refresh()">{{ ctx.t("retry") }}</button>
+              <button @click="ctx.refresh()">{{ t("retry") }}</button>
             </p>
             <p v-else-if="!state.loading && !profile" class="hz-help">
-              {{ ctx.t(state.user ? "noProfile" : "guest") }}
+              {{ t(state.user ? "noProfile" : "guest") }}
               <button v-if="!state.user" @click="ctx.navigate('login')">
-                {{ ctx.t("login") }} →
+                {{ t("login") }} →
               </button>
             </p>
             <div class="hz-meta">
               <span>{{
                 profile
-                  ? size(profile.maxUploadBytes) + " / " + ctx.t("perFile")
-                  : ctx.t("ready")
+                  ? size(profile.maxUploadBytes) + " / " + t("perFile")
+                  : t("ready")
               }}</span>
             </div>
             <div
@@ -389,13 +379,13 @@ onUnmounted(() => {
             >
               <div class="hz-queue-header">
                 <span
-                  >{{ ctx.t("queue") }} ·
+                  >{{ t("queue") }} ·
                   {{
                     state.uploads.filter((u) => u.status === "success").length
                   }}
                   / {{ state.uploads.length }}</span
                 ><button @click="ctx.links.copyAll()">
-                  {{ ctx.t("copyAll") }}
+                  {{ t("copyAll") }}
                 </button>
               </div>
               <article
@@ -419,26 +409,26 @@ onUnmounted(() => {
                   }}</span
                   ><button
                     v-if="item.result"
-                    :aria-label="ctx.t('copy')"
+                    :aria-label="t('copy')"
                     @click="ctx.links.copy(item.result!.url)"
                   >
                     <Copy :size="14" /></button
                   ><button
                     v-if="['queued', 'uploading'].includes(item.status)"
-                    :aria-label="ctx.t('cancel')"
+                    :aria-label="t('cancel')"
                     @click="ctx.uploads.cancel(item.id)"
                   >
                     <X :size="14" /></button
                   ><button
                     v-if="['failed', 'cancelled'].includes(item.status)"
-                    :aria-label="ctx.t('dismiss')"
+                    :aria-label="t('dismiss')"
                     @click="ctx.uploads.dismiss(item.id)"
                   >
                     <X :size="14" />
                   </button>
                 </div>
                 <p :class="{ 'hz-error': item.status === 'failed' }">
-                  {{ item.error || ctx.t(item.status)
+                  {{ item.error || t(item.status)
                   }}{{
                     item.status === "uploading"
                       ? " · " + item.progress + "%"
@@ -448,48 +438,48 @@ onUnmounted(() => {
                     v-if="item.resumable"
                     @click="ctx.uploads.resume(item.id)"
                   >
-                    {{ ctx.t("retry") }}
+                    {{ t("retry") }}
                   </button>
                 </p>
                 <progress
                   v-if="item.status === 'uploading'"
                   :value="item.progress"
                   max="100"
-                  :aria-label="ctx.t('uploading')"
+                  :aria-label="t('uploading')"
                 /><input
                   v-if="item.result"
                   class="hz-result"
                   readonly
-                  :value="ctx.links.format(item.result.url)"
-                  :aria-label="ctx.t('result')"
+                  :value="formatLink(item.result.url)"
+                  :aria-label="t('result')"
                   @focus="($event.target as HTMLInputElement).select()"
                 />
               </article>
             </div>
           </template>
           <form v-else class="hz-login" @submit.prevent="login">
-            <p class="hz-panel-intro">{{ ctx.t("loginIntro") }}</p>
+            <p class="hz-panel-intro">{{ t("loginIntro") }}</p>
             <p v-if="state.login.expired" class="hz-help">
-              {{ ctx.t("expired") }}
+              {{ t("expired") }}
             </p>
             <p v-if="state.login.unavailable" class="hz-error">
-              {{ ctx.t("unavailable") }}
+              {{ t("unavailable") }}
             </p>
             <label
-              >{{ ctx.t("username")
+              >{{ t("username")
               }}<input
                 v-model="username"
                 required
                 autocomplete="username"
-                :placeholder="ctx.t('usernamePlaceholder')" /></label
+                :placeholder="t('usernamePlaceholder')" /></label
             ><label
-              >{{ ctx.t("password")
+              >{{ t("password")
               }}<input
                 v-model="password"
                 required
                 type="password"
                 autocomplete="current-password"
-                :placeholder="ctx.t('passwordPlaceholder')"
+                :placeholder="t('passwordPlaceholder')"
             /></label>
             <p v-if="state.login.error" class="hz-error" role="alert">
               {{ state.login.error }}
@@ -503,15 +493,15 @@ onUnmounted(() => {
                 v-if="state.login.busy"
                 class="hz-spin"
                 :size="17"
-              />{{ ctx.t(state.login.busy ? "loading" : "login")
+              />{{ t(state.login.busy ? "loading" : "login")
               }}<ArrowRight :size="17" />
             </button>
             <a href="/" class="hz-back" @click.prevent="ctx.navigate('home')">{{
-              ctx.t("back")
+              t("back")
             }}</a>
           </form>
           <div class="hz-panel-foot">
-            <span class="hz-status-dot"></span>{{ ctx.t("panelFoot") }}
+            <span class="hz-status-dot"></span>{{ t("panelFoot") }}
           </div>
         </section>
       </main>
@@ -524,14 +514,14 @@ onUnmounted(() => {
             ></span
           >
           <div>
-            <span class="hz-scene-kicker">{{ ctx.t("scenery") }}</span
+            <span class="hz-scene-kicker">{{ t("scenery") }}</span
             ><strong>{{ sceneName(currentScene, current) }}</strong>
           </div>
         </div>
         <div v-if="availableScenes.length > 1" class="hz-scene-controls">
           <button
             class="hz-icon"
-            :aria-label="ctx.t('previous')"
+            :aria-label="t('previous')"
             @click="next(-1)"
           >
             <ChevronLeft :size="17" /></button
@@ -545,19 +535,19 @@ onUnmounted(() => {
             @click="switchScene(scene.index)"
           >
             <span></span></button
-          ><button class="hz-icon" :aria-label="ctx.t('next')" @click="next()">
+          ><button class="hz-icon" :aria-label="t('next')" @click="next()">
             <ChevronRight :size="17" /></button
           ><span class="hz-control-divider"></span
           ><button
             class="hz-icon"
-            :aria-label="ctx.t(paused ? 'play' : 'pause')"
+            :aria-label="t(paused ? 'play' : 'pause')"
             @click="paused = !paused"
           >
             <Play v-if="paused" :size="13" /><Pause v-else :size="13" />
           </button>
         </div>
         <span class="hz-footer-note"
-          >{{ ctx.t("footer")
+          >{{ t("footer")
           }}<span>HORIZON — {{ state.site.name }}</span></span
         >
       </footer>

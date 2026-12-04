@@ -8,3 +8,5 @@ outputs/
 
 # Local packed tooling dependencies (regenerated with picloom-tooling dev:sync).
 .local-packages/
+plugins/nsfw-moderation/THIRD_PARTY_NOTICES
+plugins/nsfw-moderation/.generated/

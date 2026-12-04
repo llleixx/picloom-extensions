@@ -1,15 +1,15 @@
-import { withMultipart } from "../../../shared/multipart";
-import manifest from "../plugin.json";
-import { isPluginError } from "@picloom/plugin-sdk";
 import {
+  definePlugin,
+  isPluginError,
   PluginError,
-  type Definition,
   type Locator,
 } from "@picloom/plugin-sdk";
+import { timeoutSignal, withMultipart } from "@picloom/plugin-sdk/http";
 
 // Hosted Bot API permits larger uploads, but getFile only downloads up to 20 MB.
 const maxBytes = 20_000_000;
 const origin = "https://api.telegram.org";
+
 type TelegramLocator = {
   fileId: string;
   chatId: string;
@@ -17,6 +17,7 @@ type TelegramLocator = {
   byteSize: number;
   mimeType: string;
 };
+
 function stored(locator: Locator): TelegramLocator {
   if (
     !locator ||
@@ -31,13 +32,17 @@ function stored(locator: Locator): TelegramLocator {
     Number(locator.byteSize) < 0 ||
     typeof locator.mimeType !== "string"
   )
-    throw new PluginError("INVALID_INPUT", "Invalid Telegram locator", false);
+    throw new PluginError("INVALID_INPUT", "Invalid Telegram locator");
   return locator as TelegramLocator;
 }
-export const telegramStorage: Definition<"storage"> = {
+
+export const telegramStorage = definePlugin({
+  id: "picloom.telegram-storage",
+  version: "1.1.0",
+  kind: "storage",
+  author: "Picloom",
+  maxFileBytes: maxBytes,
   defaultLocale: "en-US",
-  nameKey: "package.name",
-  descriptionKey: "package.description",
   messages: {
     "en-US": {
       "package.name": "Telegram Storage",
@@ -60,12 +65,6 @@ export const telegramStorage: Definition<"storage"> = {
       "settings.timeoutMs.label": "超时（毫秒）",
     },
   },
-
-  id: manifest.id,
-
-  kind: "storage",
-  version: manifest.version,
-  apiVersion: 1,
   configSchemaVersion: 1,
   configSchema: {
     type: "object",
@@ -73,7 +72,6 @@ export const telegramStorage: Definition<"storage"> = {
       botToken: {
         "x-ui": { labelKey: "settings.botToken.label" },
         type: "string",
-
         minLength: 1,
         "x-sensitive": true,
       },
@@ -83,14 +81,12 @@ export const telegramStorage: Definition<"storage"> = {
           descriptionKey: "settings.chatId.description",
         },
         type: "string",
-
         pattern: "^-?[0-9]+$",
         "x-immutable": true,
       },
       timeoutMs: {
         "x-ui": { labelKey: "settings.timeoutMs.label", advanced: true },
         type: "integer",
-
         minimum: 100,
         maximum: 120000,
         default: 30000,
@@ -99,18 +95,13 @@ export const telegramStorage: Definition<"storage"> = {
     required: ["botToken", "chatId", "timeoutMs"],
     additionalProperties: false,
   },
-
   async createInstance({ config, services }) {
     const signalFor = (signal: AbortSignal) =>
-      AbortSignal.any([signal, AbortSignal.timeout(Number(config.timeoutMs))]);
+      timeoutSignal(signal, Number(config.timeoutMs));
     async function token() {
-      const value = (await services.readSecrets()).value.botToken;
+      const value = (await services.readSecrets()).botToken;
       if (typeof value !== "string" || !/^\d+:[A-Za-z0-9_-]+$/.test(value))
-        throw new PluginError(
-          "ACCESS_DENIED",
-          "Invalid Telegram bot token",
-          false,
-        );
+        throw new PluginError("ACCESS_DENIED", "Invalid Telegram bot token");
       return value;
     }
     async function api(
@@ -156,9 +147,12 @@ export const telegramStorage: Definition<"storage"> = {
           throw new PluginError(
             response.status === 429 ? "RATE_LIMITED" : "SERVICE",
             "Telegram rejected the request",
-            response.status === 408 ||
-              response.status === 429 ||
-              response.status >= 500,
+            {
+              retryable:
+                response.status === 408 ||
+                response.status === 429 ||
+                response.status >= 500,
+            },
           );
         if (data?.ok === false && Number.isInteger(data.error_code)) {
           const status = data.error_code;
@@ -169,20 +163,21 @@ export const telegramStorage: Definition<"storage"> = {
                 ? "RATE_LIMITED"
                 : "SERVICE",
             "Telegram rejected the request",
-            status === 408 || status === 429 || status >= 500,
+            { retryable: status === 408 || status === 429 || status >= 500 },
           );
         }
         if (!response.ok || data?.ok !== true || data.result === undefined)
           throw new PluginError(
             "INVALID_DATA",
             "Unconfirmed Telegram response",
-            false,
           );
         return data.result;
       } catch (error) {
         if (isPluginError(error)) throw error;
         // fetch errors may contain the token-bearing URL. Never forward their text/cause.
-        throw new PluginError("NETWORK", "Telegram request failed", true);
+        throw new PluginError("NETWORK", "Telegram request failed", {
+          retryable: true,
+        });
       }
     }
     async function info(
@@ -221,7 +216,6 @@ export const telegramStorage: Definition<"storage"> = {
           throw new PluginError(
             "RESOURCE_LIMIT",
             "Telegram requires a known size of at most 20,000,000 bytes",
-            false,
           );
         const signal = signalFor(ctx.signal);
         const mimeType = file.metadata.mimeType ?? "application/octet-stream";
@@ -250,7 +244,6 @@ export const telegramStorage: Definition<"storage"> = {
           throw new PluginError(
             "INVALID_DATA",
             "Unconfirmed Telegram document upload",
-            false,
           );
         return {
           locator: {
@@ -284,7 +277,7 @@ export const telegramStorage: Definition<"storage"> = {
             throw new PluginError(
               "NETWORK",
               "Telegram download failed",
-              response.status === 429 || response.status >= 500,
+              { retryable: response.status === 429 || response.status >= 500 },
             );
           }
           const reader = response.body.getReader();
@@ -302,7 +295,7 @@ export const telegramStorage: Definition<"storage"> = {
                   new PluginError(
                     "NETWORK",
                     "Telegram download stream failed",
-                    true,
+                    { retryable: true },
                   ),
                 );
                 reader.releaseLock();
@@ -316,12 +309,12 @@ export const telegramStorage: Definition<"storage"> = {
           return {
             type: "stream",
             stream,
-            mimeType: value.mimeType,
-            byteSize: result.file_size,
           };
         } catch (error) {
           if (isPluginError(error)) throw error;
-          throw new PluginError("NETWORK", "Telegram download failed", true);
+          throw new PluginError("NETWORK", "Telegram download failed", {
+            retryable: true,
+          });
         }
       },
       async delete({ locator }, ctx) {
@@ -339,11 +332,11 @@ export const telegramStorage: Definition<"storage"> = {
           throw new PluginError(
             "SERVICE",
             "Telegram did not confirm message deletion",
-            true,
+            { retryable: true },
           );
       },
     };
   },
-};
+});
 
 export default telegramStorage;

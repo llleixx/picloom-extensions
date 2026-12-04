@@ -1,12 +1,12 @@
-import sharp from "sharp";
 import { test, expect } from "bun:test";
-import { openListStorage } from "../src/index";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
 import {
   PluginError,
   type Config,
-  type InstanceServices,
   type FileInput,
 } from "@picloom/plugin-sdk";
+import { services as makeServices } from "../../../tests/services";
+import { openListStorage } from "../src/index";
 
 const token = "private-openlist-token";
 const ctx = () => ({
@@ -14,38 +14,23 @@ const ctx = () => ({
   requestId: "openlist-test",
   log() {},
 });
-function services(): InstanceServices {
-  return {
-    images: { sharp },
-    log() {},
-    async readSecrets() {
-      return { value: { token }, version: 1 };
-    },
-    async updateSecrets() {},
-    async readState() {
-      return { value: {}, version: 1 };
-    },
-    async updateState() {},
-  };
+function services() {
+  return makeServices({ token });
 }
+const defaults = { redirect: true, timeoutMs: 30000 };
 const bytes = new TextEncoder().encode("<svg>test</svg>");
 function input(): FileInput {
-  return {
-    metadata: {
-      byteSize: bytes.length,
-      mimeType: "image/svg+xml",
-      width: 1,
-      height: 1,
-    },
-    async openRead() {
-      return new Blob([bytes]).stream();
-    },
-  };
+  return createMemoryFile(bytes, {
+    byteSize: bytes.length,
+    mimeType: "image/svg+xml",
+    width: 1,
+    height: 1,
+  });
 }
 async function instance(endpoint: string, extra: Config = {}) {
-  return openListStorage.createInstance({
+  return openListStorage.module.createInstance({
     id: "openlist-test",
-    config: { endpoint, root: "/挂载 a%#", timeoutMs: 30000, ...extra },
+    config: { endpoint, root: "/挂载 a%#", ...defaults, ...extra },
     services: services(),
   });
 }
@@ -168,8 +153,6 @@ test("OpenList HTTP protocol: PUT, fresh raw URL, credential-free download, remo
     );
     expect(stream.type).toBe("stream");
     if (stream.type === "stream") {
-      expect(stream.mimeType).toBe("image/svg+xml");
-      expect(stream.byteSize).toBe(bytes.length);
       expect(
         new Uint8Array(await new Response(stream.stream).arrayBuffer()),
       ).toEqual(bytes);
@@ -182,7 +165,6 @@ test("OpenList HTTP protocol: PUT, fresh raw URL, credential-free download, remo
     );
     expect(compressedRead.type).toBe("stream");
     if (compressedRead.type === "stream") {
-      expect(compressedRead.byteSize).toBeUndefined();
       expect(
         new Uint8Array(await new Response(compressedRead.stream).arrayBuffer()),
       ).toEqual(bytes);
@@ -399,7 +381,12 @@ test("OpenList validates configuration and cancels/releases upload input on abor
     "https://host/#hash",
   ]) {
     expect(
-      await openListStorage.validateConfig!({ endpoint, root: "/root" }),
+      await openListStorage.module.validateConfig!({
+        ...defaults,
+        token,
+        endpoint,
+        root: "/root",
+      }),
     ).toContainEqual({
       path: "/endpoint",
       message: "Invalid OpenList endpoint",
@@ -408,7 +395,9 @@ test("OpenList validates configuration and cancels/releases upload input on abor
   for (const root of ["relative", "/x/", "/../x", "/a//b", "/a\\b", "/a\nb"]) {
     expect(
       (
-        await openListStorage.validateConfig!({
+        await openListStorage.module.validateConfig!({
+          ...defaults,
+          token,
           endpoint: "https://host",
           root,
         })
@@ -416,7 +405,9 @@ test("OpenList validates configuration and cancels/releases upload input on abor
     ).toBe(true);
   }
   expect(
-    await openListStorage.validateConfig!({
+    await openListStorage.module.validateConfig!({
+      ...defaults,
+      token,
       endpoint: "https://host/base",
       root: "/",
     }),
@@ -480,9 +471,9 @@ test("OpenList request preparation failures do not become network failures", asy
     },
   });
   try {
-    const runtime = await openListStorage.createInstance({
+    const runtime = await openListStorage.module.createInstance({
       id: "preparation-test",
-      config: { endpoint: remote.url.href, root: "/images", timeoutMs: 30000 },
+      config: { endpoint: remote.url.href, root: "/images", ...defaults },
       services: {
         ...services(),
         async readSecrets() {
@@ -650,8 +641,9 @@ test("OpenList enumeration bounds empty-directory work and rejects unsafe cursor
     ]) {
       const cursor = Buffer.from(
         JSON.stringify({
+          v: 1,
           scope: "album",
-          data: [{ directory, page: 1, index: 0 }],
+          state: [{ directory, page: 1, index: 0 }],
         }),
       ).toString("base64url");
       await expect(

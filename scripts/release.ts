@@ -1,6 +1,7 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { extensions as paths } from "./workspaces";
+import { extensions, readZipEntryJson } from "./workspaces";
+
 const runNumber = process.env.GITHUB_RUN_NUMBER;
 if (!runNumber || !/^[0-9]+$/.test(runNumber))
   throw Error("Missing GitHub Actions run number");
@@ -15,6 +16,37 @@ async function gh(...args: string[]) {
     );
   return output;
 }
+type ReleasePackage = {
+  id: string;
+  version: string;
+  apiVersion: number;
+  sdk: string;
+  artifact: string;
+};
+const packages: ReleasePackage[] = await Bun.file("dist/packages.json").json();
+const archives = new Set((await readdir("dist")).filter((name) => name.endsWith(".zip")));
+if (
+  !Array.isArray(packages) ||
+  packages.length !== extensions.length ||
+  packages.length !== archives.size ||
+  new Set(packages.map((p) => p.id)).size !== packages.length
+)
+  throw Error("Package index does not match release archives");
+const checksums = new Set((await readFile("dist/SHA256SUMS", "utf8")).trimEnd().split("\n"));
+for (const pkg of packages) {
+  if (!archives.delete(pkg.artifact) || pkg.artifact !== `${pkg.id}-${pkg.version}.zip`)
+    throw Error("Invalid indexed archive: " + pkg.artifact);
+  const bytes = await readFile("dist/" + pkg.artifact);
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  if (!checksums.delete(hash + "  " + pkg.artifact))
+    throw Error("Checksum mismatch: " + pkg.artifact);
+  const manifest = readZipEntryJson(bytes, "plugin.json", "theme.json");
+  if (manifest.id !== pkg.id || manifest.version !== pkg.version ||
+      manifest.apiVersion !== pkg.apiVersion || !pkg.sdk)
+    throw Error("Package metadata mismatch: " + pkg.artifact);
+}
+if (checksums.size) throw Error("Unexpected release checksums");
+
 const repo = JSON.parse(
   await gh("repo", "view", "--json", "nameWithOwner"),
 ).nameWithOwner;
@@ -32,38 +64,15 @@ const tags = JSON.parse(
   await gh("api", "--paginate", "--slurp", `repos/${repo}/tags?per_page=100`),
 ).flat();
 if (tags.some((t: any) => t.name === tag)) throw Error("Tag already exists");
-const all = await Bun.file("dist/packages.json").json();
-const packages = [];
-for (const path of paths) {
-  const m = await Bun.file(
-    `${path}/${path.startsWith("plugins/") ? "plugin" : "theme"}.json`,
-  ).json();
-  const pkg = all.find((p: any) => p.id === m.id && p.version === m.version);
-  if (!pkg) throw Error("Missing verified artifact");
-  packages.push(pkg);
-}
-const sums = [];
-const expected = await readFile("dist/SHA256SUMS", "utf8");
-for (const p of packages) {
-  const hash = createHash("sha256")
-    .update(await readFile("dist/" + p.artifact))
-    .digest("hex");
-  const line = hash + "  " + p.artifact;
-  if (!expected.split("\n").includes(line))
-    throw Error("Checksum mismatch: " + p.artifact);
-  sums.push(line);
-}
 const notes =
   "Maintained for the latest Picloom. CI runs independent type checks, unit tests and builds.\n\n" +
   packages
     .map(
-      (p: any) => `- ${p.id} ${p.version}: API ${p.apiVersion}, SDK ${p.sdk}`,
+      (p) => `- ${p.id} ${p.version}: API ${p.apiVersion}, SDK ${p.sdk}`,
     )
     .join("\n") +
   "\n\nProvider live tests require separate credentials and are not run by CI.\n";
 await writeFile("dist/RELEASE.md", notes);
-await writeFile("dist/SHA256SUMS", sums.join("\n") + "\n");
-await Bun.write("dist/packages.json", JSON.stringify(packages, null, 2) + "\n");
 const commit = (
   await gh(
     "api",
@@ -82,7 +91,7 @@ await gh(
   tag,
   "--notes-file",
   "dist/RELEASE.md",
-  ...packages.map((p: any) => "dist/" + p.artifact),
+  ...packages.map((p) => "dist/" + p.artifact),
   "dist/SHA256SUMS",
   "dist/packages.json",
 );

@@ -2,7 +2,8 @@ import { mkdir, copyFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { createHash } from "node:crypto";
-import { extensions as available } from "./workspaces";
+import { extensions as available, readBuiltManifest } from "./workspaces";
+
 const selected = process.argv.slice(2).length
   ? process.argv.slice(2)
   : available;
@@ -23,9 +24,7 @@ for (const path of selected) {
     stderr: "inherit",
   });
   if (await result.exited) throw Error("Build failed: " + path);
-  const manifest = await Bun.file(
-    `${path}/${path.startsWith("plugins/") ? "plugin" : "theme"}.json`,
-  ).json();
+  const { artifact: name, manifest } = await readBuiltManifest(path);
   const packageJson = await Bun.file(`${path}/package.json`).json();
   const sdkName = path.startsWith("plugins/")
     ? "@picloom/plugin-sdk"
@@ -47,7 +46,6 @@ for (const path of selected) {
     break;
   }
   if (!sdk) throw Error(`SDK is not installed: ${path}`);
-  const name = `${manifest.id}-${manifest.version}.zip`;
   await copyFile(`${path}/dist/${name}`, `dist/${name}`);
   sums.push(
     createHash("sha256")

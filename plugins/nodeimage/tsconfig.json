@@ -14,7 +14,6 @@
     "skipLibCheck": false
   },
   "include": [
-    "src/**/*.ts",
-    "plugin.json"
+    "src/**/*.ts"
   ]
 }

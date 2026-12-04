@@ -1,46 +1,14 @@
-import { mkdir, readdir, readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { isBuiltin } from "node:module";
+import { buildWorker } from "./build-worker";
 import { join, resolve } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const result = await Bun.build({
-  entrypoints: [root + "src/worker.ts"],
-  target: "bun",
-  format: "esm",
-  minify: true,
-  metafile: true,
-  // TFJS registers CPU kernels and its platform through module side effects.
-  ignoreDCEAnnotations: true,
-  plugins: [
-    {
-      name: "cpu-only",
-      setup(builder) {
-        builder.onResolve(
-          { filter: /^@tensorflow\/tfjs-backend-webgl$/ },
-          () => ({ path: "webgl", namespace: "disabled" }),
-        );
-        builder.onLoad({ filter: /.*/, namespace: "disabled" }, () => ({
-          contents: 'export const version_webgl = "disabled";',
-          loader: "js",
-        }));
-      },
-    },
-  ],
-});
+const result = await buildWorker();
 if (!result.success) throw new Error(result.logs.join("\n"));
-if (result.outputs.length !== 1)
-  throw new Error("Worker must be self-contained");
-const code = await result.outputs[0]!.text();
-if (
-  new Bun.Transpiler({ loader: "js" })
-    .scanImports(code)
-    .some((entry) => !isBuiltin(entry.path))
-)
-  throw new Error("Worker contains unbundled imports");
-await mkdir(root + ".generated", { recursive: true });
-// Include complete dependency notices in the single-entry artifact as an export.
-// Use actual build inputs, including dependencies under Bun's isolated linker.
+const worker = result.outputs[0]!;
+await Bun.write(root + ".generated/classifier.js", worker);
+
 const notices: string[] = [];
 const seen = new Set<string>();
 async function collect(directory: string) {
@@ -85,10 +53,7 @@ for (const input of Object.keys(result.metafile!.inputs).sort()) {
   const name = parts.slice(0, parts[0]!.startsWith("@") ? 2 : 1).join("/");
   await collect(resolve(base, name));
 }
-await Bun.write(
-  root + ".generated/worker.ts",
-  `export default ${JSON.stringify(code)};\nexport const thirdPartyNotices = ${JSON.stringify(notices.join("\n\n"))};\n`,
-);
+await Bun.write(root + "THIRD_PARTY_NOTICES", notices.join("\n\n") + "\n");
 console.log(
-  `NSFW worker: ${(Buffer.byteLength(code) / 1024 ** 2).toFixed(2)} MiB`,
+  `NSFW third-party notices generated (${seen.size} packages, worker ${(worker.size / 1024 ** 2).toFixed(2)} MiB)`,
 );

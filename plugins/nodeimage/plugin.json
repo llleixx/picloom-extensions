@@ -1,8 +1,0 @@
-{
-  "id": "picloom.nodeimage",
-  "version": "1.0.0",
-  "kind": "storage",
-  "apiVersion": 1,
-  "entry": "index.js",
-  "author": "Picloom"
-}

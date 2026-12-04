@@ -1,12 +1,12 @@
-import manifest from "../plugin.json";
-import { scanScope, decodeCursor, encodeCursor } from "./enumeration";
-import { isPluginError } from "@picloom/plugin-sdk";
 import {
+  definePlugin,
+  isPluginError,
   PluginError,
-  type Definition,
   type Locator,
 } from "@picloom/plugin-sdk";
-import { logicalKey as validateLogicalKey } from "@picloom/plugin-sdk";
+import { logicalKey as validateLogicalKey } from "@picloom/plugin-sdk/fs";
+import { safeHttpUrl, timeoutSignal } from "@picloom/plugin-sdk/http";
+import { decodeCursor, encodeCursor, scanScope } from "@picloom/plugin-sdk/scan";
 
 function validRoot(value: string) {
   return (
@@ -20,6 +20,7 @@ function validRoot(value: string) {
         .every((part) => part && part !== "." && part !== ".."))
   );
 }
+
 function endpointUrl(value: string) {
   const url = new URL(value);
   if (
@@ -33,6 +34,7 @@ function endpointUrl(value: string) {
     throw new Error();
   return url.href.replace(/\/$/, "");
 }
+
 function error(code: string) {
   return new PluginError(
     code === "CONFIG"
@@ -41,14 +43,16 @@ function error(code: string) {
         ? "INVALID_DATA"
         : "SERVICE",
     "OpenList request failed",
-    code === "READ",
+    { retryable: code === "READ" },
   );
 }
 
-export const openListStorage: Definition<"storage"> = {
+export const openListStorage = definePlugin({
+  id: "picloom.openlist",
+  version: "1.1.0",
+  kind: "storage",
+  author: "Picloom",
   defaultLocale: "en-US",
-  nameKey: "package.name",
-  descriptionKey: "package.description",
   messages: {
     "en-US": {
       "package.name": "OpenList Storage",
@@ -70,12 +74,6 @@ export const openListStorage: Definition<"storage"> = {
       "settings.timeoutMs.label": "超时（毫秒）",
     },
   },
-
-  id: manifest.id,
-
-  kind: "storage",
-  version: manifest.version,
-  apiVersion: 1,
   configSchemaVersion: 1,
   configSchema: {
     type: "object",
@@ -83,34 +81,29 @@ export const openListStorage: Definition<"storage"> = {
       endpoint: {
         "x-ui": { labelKey: "settings.endpoint.label" },
         type: "string",
-
         format: "uri",
         "x-immutable": true,
       },
       root: {
         "x-ui": { labelKey: "settings.root.label" },
         type: "string",
-
         minLength: 1,
         "x-immutable": true,
       },
       token: {
         "x-ui": { labelKey: "settings.token.label" },
         type: "string",
-
         minLength: 1,
         "x-sensitive": true,
       },
       redirect: {
         "x-ui": { labelKey: "settings.redirect.label" },
         type: "boolean",
-
         default: true,
       },
       timeoutMs: {
         "x-ui": { labelKey: "settings.timeoutMs.label", advanced: true },
         type: "integer",
-
         minimum: 100,
         maximum: 120000,
         default: 30000,
@@ -119,7 +112,6 @@ export const openListStorage: Definition<"storage"> = {
     required: ["endpoint", "root", "token", "redirect", "timeoutMs"],
     additionalProperties: false,
   },
-
   async validateConfig(config) {
     const issues: Array<{ path: string; message: string }> = [];
     try {
@@ -140,7 +132,7 @@ export const openListStorage: Definition<"storage"> = {
     const root = String(config.root);
     if (!validRoot(root)) throw error("CONFIG");
     const signalFor = (signal: AbortSignal) =>
-      AbortSignal.any([signal, AbortSignal.timeout(Number(config.timeoutMs))]);
+      timeoutSignal(signal, Number(config.timeoutMs));
     function pathFor(storageKey: string, locator: Locator) {
       const prefix = root === "/" ? "/" : root + "/";
       let path: unknown;
@@ -155,11 +147,7 @@ export const openListStorage: Definition<"storage"> = {
           throw new Error();
         validateLogicalKey(path.slice(prefix.length));
       } catch {
-        throw new PluginError(
-          "INVALID_INPUT",
-          "Invalid OpenList locator",
-          false,
-        );
+        throw new PluginError("INVALID_INPUT", "Invalid OpenList locator");
       }
       return path as string;
     }
@@ -172,16 +160,12 @@ export const openListStorage: Definition<"storage"> = {
       let headers: Headers;
       try {
         signal.throwIfAborted();
-        const secret = (await services.readSecrets()).value;
+        const secret = await services.readSecrets();
         headers = new Headers(init.headers);
         headers.set("Authorization", String(secret.token));
         signal.throwIfAborted();
       } catch {
-        throw new PluginError(
-          "FAILED",
-          "Could not prepare OpenList request",
-          false,
-        );
+        throw new PluginError("FAILED", "Could not prepare OpenList request");
       }
       let response: Response;
       try {
@@ -191,8 +175,10 @@ export const openListStorage: Definition<"storage"> = {
           signal,
           redirect: "error",
         });
-      } catch (cause) {
-        throw new PluginError("NETWORK", "OpenList request failed", true);
+      } catch {
+        throw new PluginError("NETWORK", "OpenList request failed", {
+          retryable: true,
+        });
       }
       try {
         // OpenList often returns HTTP 200 even when its JSON code reports failure.
@@ -205,9 +191,12 @@ export const openListStorage: Definition<"storage"> = {
                 ? "RATE_LIMITED"
                 : "SERVICE",
             "OpenList rejected the request",
-            response.status === 408 ||
-              response.status === 429 ||
-              response.status >= 500,
+            {
+              retryable:
+                response.status === 408 ||
+                response.status === 429 ||
+                response.status >= 500,
+            },
           );
         }
         let result;
@@ -216,11 +205,7 @@ export const openListStorage: Definition<"storage"> = {
         } catch (cause) {
           // A malformed response cannot confirm whether a write took effect.
           if (cause instanceof SyntaxError)
-            throw new PluginError(
-              "INVALID_DATA",
-              "Invalid OpenList response",
-              false,
-            );
+            throw new PluginError("INVALID_DATA", "Invalid OpenList response");
           throw cause;
         }
         if (result?.code !== 200) {
@@ -232,7 +217,7 @@ export const openListStorage: Definition<"storage"> = {
                 ? "RATE_LIMITED"
                 : "SERVICE",
             "OpenList rejected the request",
-            code === 408 || code === 429 || code >= 500,
+            { retryable: code === 408 || code === 429 || code >= 500 },
           );
         }
         // As-Task=false must not be silently turned into a background task.
@@ -240,7 +225,9 @@ export const openListStorage: Definition<"storage"> = {
         return result.data;
       } catch (cause) {
         if (isPluginError(cause)) throw cause;
-        throw new PluginError("NETWORK", "OpenList request failed", true);
+        throw new PluginError("NETWORK", "OpenList request failed", {
+          retryable: true,
+        });
       }
     }
     async function info(path: string, signal: AbortSignal) {
@@ -257,26 +244,12 @@ export const openListStorage: Definition<"storage"> = {
         throw error("RESPONSE");
       // FsGet.header is directory HTML, not HTTP download headers. Unlike fs/link,
       // this endpoint does not provide driver cookies or custom download headers.
-      const secrets = (await services.readSecrets()).value;
-      try {
-        const url = new URL(data.raw_url);
-        if (
-          !["http:", "https:"].includes(url.protocol) ||
-          url.username ||
-          url.password
-        )
-          throw new Error();
-        const token = String(secrets.token);
-        if (
-          token &&
-          (url.href.includes(token) ||
-            decodeURIComponent(url.href).includes(token))
-        )
-          throw new Error();
-        return { url: url.href };
-      } catch {
-        throw error("URL");
-      }
+      const secrets = await services.readSecrets();
+      const token = String(secrets.token ?? "");
+      const url = safeHttpUrl(data.raw_url, {
+        redactTokens: token ? [token] : [],
+      });
+      return { url };
     }
     return {
       async listFiles({ scope: inputScope, cursor, limit }, ctx) {
@@ -401,11 +374,6 @@ export const openListStorage: Definition<"storage"> = {
             });
         }
         const nextCursor = stack.length ? encodeCursor(scope, stack) : null;
-        if (nextCursor && nextCursor.length > 32768)
-          throw new PluginError(
-            "INVALID_INPUT",
-            "Scan is too deep; choose a narrower scope",
-          );
         return { items, nextCursor };
       },
       async write({ storageKey, file }, ctx) {
@@ -415,7 +383,6 @@ export const openListStorage: Definition<"storage"> = {
           throw new PluginError(
             "INVALID_INPUT",
             "OpenList upload requires a known file size",
-            false,
           );
         const path = pathFor(storageKey, null);
         const signal = signalFor(ctx.signal);
@@ -427,7 +394,6 @@ export const openListStorage: Definition<"storage"> = {
           throw new PluginError(
             "FAILED",
             "Could not prepare OpenList upload",
-            false,
           );
         }
         const abort = () => {
@@ -488,21 +454,9 @@ export const openListStorage: Definition<"storage"> = {
             await response.body?.cancel();
             throw error("READ");
           }
-          const length = response.headers.get("content-length");
-          const size =
-            length !== null && /^\d+$/.test(length)
-              ? Number(length)
-              : undefined;
           return {
             type: "stream",
             stream: response.body,
-            mimeType: response.headers.get("content-type") ?? undefined,
-            byteSize:
-              size !== undefined &&
-              Number.isSafeInteger(size) &&
-              !response.headers.has("content-encoding")
-                ? size
-                : undefined,
           };
         } catch {
           throw error("READ");
@@ -532,6 +486,6 @@ export const openListStorage: Definition<"storage"> = {
       },
     };
   },
-};
+});
 
 export default openListStorage;

@@ -1,7 +1,8 @@
-import sharp from "sharp";
 import { expect, test } from "bun:test";
+import { createMemoryFile } from "@picloom/plugin-sdk/testing";
+import type { Locator } from "@picloom/plugin-sdk";
+import { services as makeServices } from "../../../tests/services";
 import { telegramStorage } from "../src/index";
-import type { InstanceServices, Locator } from "@picloom/plugin-sdk";
 
 // Explicit opt-in. No tokens or token-bearing upstream URLs are printed.
 test.skipIf(process.env.TELEGRAM_LIVE !== "1")(
@@ -13,19 +14,8 @@ test.skipIf(process.env.TELEGRAM_LIVE !== "1")(
       throw new Error(
         "Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID for this opt-in test",
       );
-    const services: InstanceServices = {
-      images: { sharp },
-      log() {},
-      async readSecrets() {
-        return { value: { botToken }, version: 1 };
-      },
-      async updateSecrets() {},
-      async readState() {
-        return { value: {}, version: 1 };
-      },
-      async updateState() {},
-    };
-    const plugin = await telegramStorage.createInstance({
+    const services = makeServices({ botToken });
+    const plugin = await telegramStorage.module.createInstance({
       id: "live",
       config: { chatId, timeoutMs: 60000 },
       services,
@@ -46,17 +36,12 @@ test.skipIf(process.env.TELEGRAM_LIVE !== "1")(
           operationId: id,
           fileId: id,
           storageKey: id + ".txt",
-          file: {
-            metadata: {
-              byteSize: bytes.length,
-              mimeType: "text/plain",
-              width: null,
-              height: null,
-            },
-            async openRead() {
-              return new Blob([bytes]).stream();
-            },
-          },
+          file: createMemoryFile(bytes, {
+            byteSize: bytes.length,
+            mimeType: "text/plain",
+            width: null,
+            height: null,
+          }),
         },
         context,
       );

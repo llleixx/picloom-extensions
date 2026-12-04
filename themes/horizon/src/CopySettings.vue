@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import type { ThemeContextOf } from "@picloom/theme-sdk";
+import type theme from "./index";
 import { onMounted, onUnmounted, ref } from "vue";
 import { Check, ChevronDown } from "lucide-vue-next";
 const props = defineProps<{
   format: string;
   formats: readonly string[];
   auto: boolean;
-  t: (key: string) => string;
+  t: ThemeContextOf<typeof theme>["t"];
 }>();
 const emit = defineEmits<{ change: [format: string, auto: boolean] }>();
 const root = ref<HTMLDetailsElement>();
