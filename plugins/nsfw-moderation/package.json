@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "bun run --bun tsc --noEmit",
+    "typecheck": "bun scripts/prepare-worker.ts && bun run --bun tsc --noEmit",
     "build": "bun scripts/prepare-worker.ts && bun --bun picloom-plugin build",
     "test": "bun test tests"
   },
