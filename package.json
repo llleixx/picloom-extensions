@@ -11,7 +11,7 @@
     "build": "bun scripts/build.ts",
     "typecheck": "bun scripts/check.ts && tsc --noEmit",
     "check": "bun run typecheck",
-    "test": "bun test plugins",
+    "test": "bun test plugins tests",
     "release:prepare": "bun scripts/release.ts"
   },
   "devDependencies": {

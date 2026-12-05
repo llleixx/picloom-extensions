@@ -25,7 +25,7 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
-      - run: bun test plugins
+      - run: bun test plugins tests
       - run: bun run build
       - uses: actions/upload-artifact@v4
         with:
