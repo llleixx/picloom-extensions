@@ -1,0 +1,25 @@
+{
+  "name": "@picloom-extensions/nsfw-moderation-pro",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "bun scripts/prepare-assets.ts && bun run --bun tsc --noEmit",
+    "build": "bun scripts/prepare-assets.ts && bun --bun picloom-plugin build",
+    "test": "bun scripts/prepare-assets.ts && bun test tests"
+  },
+  "devDependencies": {
+    "@picloom/plugin-sdk": "0.4.0",
+    "@picloom/plugin-tools": "0.2.1",
+    "@types/bun": "1.4.5",
+    "fflate": "0.8.3",
+    "sharp": "0.35.6",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  }
+}
