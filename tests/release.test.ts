@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+  canReuseReleasePackage,
   formatExtensionReleaseNotes,
+  parseChecksums,
   parseGitLog,
   selectPreviousExtensionsRelease,
   type ReleasePackage,
 } from "../scripts/release";
+import { extensions, readSourceExtension } from "../scripts/workspaces";
 
 describe("extension release notes", () => {
   test("picks the latest published extensions-* release with packages.json", () => {
@@ -95,5 +98,74 @@ describe("extension release notes", () => {
     expect(notes).toContain(
       "compare/extensions-20261024-4...extensions-20261205-6",
     );
+  });
+
+  test("reuses previous release artifacts only when id, version, sdk and checksum match", async () => {
+    const hash = "a".repeat(64);
+    const prevPkg: ReleasePackage = {
+      id: "picloom.nsfw-moderation-pro",
+      version: "1.0.0",
+      apiVersion: 1,
+      sdk: "0.4.0",
+      artifact: "picloom.nsfw-moderation-pro-1.0.0.zip",
+    };
+    const prevById = new Map([[prevPkg.id, prevPkg]]);
+    const sums = parseChecksums(`${hash}  ${prevPkg.artifact}\n`);
+
+    expect(
+      canReuseReleasePackage(
+        {
+          id: "picloom.nsfw-moderation-pro",
+          version: "1.0.0",
+          sdk: "0.4.0",
+          artifact: "picloom.nsfw-moderation-pro-1.0.0.zip",
+        },
+        prevById,
+        sums,
+      ),
+    ).toEqual({ pkg: prevPkg, sha256: hash });
+
+    expect(
+      canReuseReleasePackage(
+        {
+          id: "picloom.nsfw-moderation-pro",
+          version: "1.0.1",
+          sdk: "0.4.0",
+          artifact: "picloom.nsfw-moderation-pro-1.0.1.zip",
+        },
+        prevById,
+        sums,
+      ),
+    ).toBeNull();
+
+    expect(
+      canReuseReleasePackage(
+        {
+          id: "picloom.nsfw-moderation-pro",
+          version: "1.0.0",
+          sdk: "0.5.0",
+          artifact: "picloom.nsfw-moderation-pro-1.0.0.zip",
+        },
+        prevById,
+        sums,
+      ),
+    ).toBeNull();
+
+    expect(
+      canReuseReleasePackage(
+        {
+          id: "picloom.nsfw-moderation-pro",
+          version: "1.0.0",
+          sdk: "0.4.0",
+          artifact: "picloom.nsfw-moderation-pro-1.0.0.zip",
+        },
+        prevById,
+        new Map(),
+      ),
+    ).toBeNull();
+
+    const sources = await Promise.all(extensions.map(readSourceExtension));
+    expect(sources.length).toBe(extensions.length);
+    expect(sources.map((s) => s.id)).toContain("picloom.nsfw-moderation-pro");
   });
 });

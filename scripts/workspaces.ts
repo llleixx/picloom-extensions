@@ -1,7 +1,16 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { join, resolve } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { workspaces } from "../package.json";
+
+export interface SourceExtension {
+  path: string;
+  id: string;
+  version: string;
+  sdk: string;
+  artifact: string;
+}
 
 export const extensions: string[] = [];
 for (const pattern of workspaces) {
@@ -85,4 +94,46 @@ export async function readBuiltManifest(extensionPath: string): Promise<{
     throw new Error(`Archive filename mismatch: ${artifact}`);
   }
   return { artifact, manifest };
+}
+
+export async function resolveInstalledSdk(extensionPath: string): Promise<string> {
+  const packageJson = await Bun.file(`${extensionPath}/package.json`).json();
+  const sdkName = extensionPath.startsWith("plugins/")
+    ? "@picloom/plugin-sdk"
+    : "@picloom/theme-sdk";
+  if (
+    !packageJson.dependencies?.[sdkName] &&
+    !packageJson.devDependencies?.[sdkName]
+  )
+    throw new Error(`Missing SDK dependency: ${extensionPath}`);
+  const require = createRequire(resolve(extensionPath, "package.json"));
+  for (const directory of require.resolve.paths(sdkName) ?? []) {
+    const file = Bun.file(join(directory, sdkName, "package.json"));
+    if (!(await file.exists())) continue;
+    const installed = await file.json();
+    if (installed.name !== sdkName || typeof installed.version !== "string")
+      throw new Error(`Invalid installed SDK package: ${extensionPath}`);
+    return installed.version;
+  }
+  throw new Error(`SDK is not installed: ${extensionPath}`);
+}
+
+export async function readSourceExtension(
+  extensionPath: string,
+): Promise<SourceExtension> {
+  const source = await Bun.file(`${extensionPath}/src/index.ts`).text();
+  const defMatch = /define(?:Plugin|Theme)\s*\(\s*\{([\s\S]*)/m.exec(source);
+  const body = defMatch ? defMatch[1]! : source;
+  const id = /\bid:\s*["']([^"']+)["']/.exec(body)?.[1];
+  const version = /\bversion:\s*["']([^"']+)["']/.exec(body)?.[1];
+  if (!id || !version)
+    throw new Error(`Unable to read id/version from ${extensionPath}/src/index.ts`);
+  const sdk = await resolveInstalledSdk(extensionPath);
+  return {
+    path: extensionPath,
+    id,
+    version,
+    sdk,
+    artifact: `${id}-${version}.zip`,
+  };
 }

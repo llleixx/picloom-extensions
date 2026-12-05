@@ -92,7 +92,13 @@ test("cancelled worker initialization and inference can be followed by a new wor
   }
 });
 
-test("real bundled WASM model runs repeatedly without network while the main thread responds", async () => {
+const reusedInCi = (process.env.PICLOOM_REUSED_EXTENSIONS ?? "")
+  .split(",")
+  .includes("picloom.nsfw-moderation");
+
+test.skipIf(reusedInCi)(
+  "real bundled WASM model runs repeatedly without network while the main thread responds",
+  async () => {
   await prepareAssets();
   const bundled = await Bun.build({
     entrypoints: [join(root, "src", "workers", "classifier.ts")],

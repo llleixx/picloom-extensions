@@ -19,18 +19,26 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      - name: Detect reusable release packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/release.ts plan >> "$GITHUB_ENV"
       - run: bun test plugins tests
-      - run: bun run build
-      - uses: actions/upload-artifact@v4
+      - run: bun scripts/build.ts --reuse-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: inputs.release
+        uses: actions/upload-artifact@v7
         with:
           name: extensions
           path: dist/
+          retention-days: 1
   result:
     name: Verify result
     if: ${{ always() }}

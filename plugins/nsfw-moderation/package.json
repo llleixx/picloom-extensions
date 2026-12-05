@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "bun scripts/prepare-assets.ts && bun run --bun tsc --noEmit",
+    "typecheck": "bun run --bun tsc --noEmit",
     "build": "bun scripts/prepare-assets.ts && bun --bun picloom-plugin build",
     "test": "bun scripts/prepare-assets.ts && bun test tests"
   },

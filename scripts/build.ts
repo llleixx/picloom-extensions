@@ -1,23 +1,62 @@
 import { mkdir, copyFile, rm } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { resolve, join } from "node:path";
 import { createHash } from "node:crypto";
-import { extensions as available, readBuiltManifest } from "./workspaces";
+import {
+  extensions as available,
+  readBuiltManifest,
+  readSourceExtension,
+} from "./workspaces";
+import {
+  canReuseReleasePackage,
+  loadPreviousReleaseState,
+  type ReleasePackage,
+  type ReleasePlanEntry,
+} from "./release";
 
-const selected = process.argv.slice(2).length
-  ? process.argv.slice(2)
-  : available;
+const args = process.argv.slice(2);
+const reuseRelease = args.includes("--reuse-release");
+const positional = args.filter((arg) => arg !== "--reuse-release");
+const selected = positional.length ? positional : available;
 if (
   !selected.length ||
   new Set(selected).size !== selected.length ||
   selected.some((p) => !available.includes(p))
 )
   throw Error("Select unique extension paths: " + available.join(", "));
+
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
+
+let previousTag: string | null = null;
+let prevById = new Map<string, ReleasePackage>();
+let prevChecksums = new Map<string, string>();
+if (reuseRelease) {
+  const prev = await loadPreviousReleaseState();
+  previousTag = prev.previousTag;
+  if (prev.previousPackages) {
+    prevById = new Map(prev.previousPackages.map((p) => [p.id, p]));
+  }
+  prevChecksums = prev.previousChecksums;
+}
+
 const sums: string[] = [];
-const packages = [];
+const packages: ReleasePackage[] = [];
+const plan: ReleasePlanEntry[] = [];
+
 for (const path of selected) {
+  const source = await readSourceExtension(path);
+  if (reuseRelease && previousTag) {
+    const reused = canReuseReleasePackage(source, prevById, prevChecksums);
+    if (reused) {
+      console.log(`Reusing ${source.artifact} from ${previousTag}`);
+      plan.push({
+        ...reused.pkg,
+        sha256: reused.sha256,
+        reusedFrom: previousTag,
+      });
+      continue;
+    }
+  }
+
   const result = Bun.spawn(["bun", "run", "build"], {
     cwd: path,
     stdout: "inherit",
@@ -25,42 +64,25 @@ for (const path of selected) {
   });
   if (await result.exited) throw Error("Build failed: " + path);
   const { artifact: name, manifest } = await readBuiltManifest(path);
-  const packageJson = await Bun.file(`${path}/package.json`).json();
-  const sdkName = path.startsWith("plugins/")
-    ? "@picloom/plugin-sdk"
-    : "@picloom/theme-sdk";
-  if (
-    !packageJson.dependencies?.[sdkName] &&
-    !packageJson.devDependencies?.[sdkName]
-  )
-    throw Error(`Missing SDK dependency: ${path}`);
-  const require = createRequire(resolve(path, "package.json"));
-  let sdk: string | undefined;
-  for (const directory of require.resolve.paths(sdkName) ?? []) {
-    const file = Bun.file(join(directory, sdkName, "package.json"));
-    if (!(await file.exists())) continue;
-    const installed = await file.json();
-    if (installed.name !== sdkName || typeof installed.version !== "string")
-      throw Error(`Invalid installed SDK package: ${path}`);
-    sdk = installed.version;
-    break;
-  }
-  if (!sdk) throw Error(`SDK is not installed: ${path}`);
   await copyFile(`${path}/dist/${name}`, `dist/${name}`);
-  sums.push(
-    createHash("sha256")
-      .update(await Bun.file(`dist/${name}`).bytes())
-      .digest("hex") +
-      "  " +
-      name,
-  );
-  packages.push({
+  const sha256 = createHash("sha256")
+    .update(await Bun.file(`dist/${name}`).bytes())
+    .digest("hex");
+  const entry: ReleasePackage = {
     id: manifest.id,
     version: manifest.version,
     apiVersion: manifest.apiVersion,
-    sdk,
+    sdk: source.sdk,
     artifact: name,
-  });
+  };
+  sums.push(`${sha256}  ${name}`);
+  packages.push(entry);
+  plan.push({ ...entry, sha256 });
 }
-await Bun.write("dist/SHA256SUMS", sums.join("\n") + "\n");
-await Bun.write("dist/packages.json", JSON.stringify(packages, null, 2) + "\n");
+
+if (reuseRelease) {
+  await Bun.write("dist/release-plan.json", JSON.stringify(plan, null, 2) + "\n");
+} else {
+  await Bun.write("dist/SHA256SUMS", sums.join("\n") + "\n");
+  await Bun.write("dist/packages.json", JSON.stringify(packages, null, 2) + "\n");
+}

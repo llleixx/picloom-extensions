@@ -1,6 +1,11 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { extensions, readZipEntryJson } from "./workspaces";
+import {
+  extensions,
+  readSourceExtension,
+  readZipEntryJson,
+  type SourceExtension,
+} from "./workspaces";
 
 export type ReleasePackage = {
   id: string;
@@ -8,6 +13,11 @@ export type ReleasePackage = {
   apiVersion: number;
   sdk: string;
   artifact: string;
+};
+
+export type ReleasePlanEntry = ReleasePackage & {
+  sha256: string;
+  reusedFrom?: string;
 };
 
 export type CommitRecord = {
@@ -26,6 +36,7 @@ export type GitHubReleaseSummary = {
 };
 
 const commitHeaderPattern = /^([a-z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
+const sha256LinePattern = /^([a-f0-9]{64})  ([^\s/]+)$/;
 
 export function selectPreviousExtensionsRelease(
   releases: GitHubReleaseSummary[],
@@ -45,6 +56,34 @@ export function selectPreviousExtensionsRelease(
     return tb - ta;
   });
   return candidates[0]!.tag_name;
+}
+
+export function parseChecksums(raw: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const line of raw.trim().split("\n")) {
+    if (!line) continue;
+    const match = sha256LinePattern.exec(line);
+    if (match) map.set(match[2]!, match[1]!);
+  }
+  return map;
+}
+
+export function canReuseReleasePackage(
+  source: Pick<SourceExtension, "id" | "version" | "sdk" | "artifact">,
+  prevById: ReadonlyMap<string, ReleasePackage>,
+  prevChecksums: ReadonlyMap<string, string>,
+): { pkg: ReleasePackage; sha256: string } | null {
+  const prev = prevById.get(source.id);
+  if (
+    !prev ||
+    prev.version !== source.version ||
+    prev.sdk !== source.sdk ||
+    prev.artifact !== source.artifact
+  )
+    return null;
+  const sha256 = prevChecksums.get(prev.artifact);
+  if (!sha256) return null;
+  return { pkg: prev, sha256 };
 }
 
 export function parseGitLog(raw: string): CommitRecord[] {
@@ -82,7 +121,13 @@ function summarizePackageCommits(commits: CommitRecord[]): string[] {
     }
     const [, type, , bang, summary] = match;
     const isBreaking = Boolean(bang || bodyBreaking);
-    if (!isBreaking && type !== "feat" && type !== "fix" && type !== "perf" && type !== "style")
+    if (
+      !isBreaking &&
+      type !== "feat" &&
+      type !== "fix" &&
+      type !== "perf" &&
+      type !== "style"
+    )
       continue;
     const note =
       bodyBreaking && bodyBreaking.trim() !== summary!.trim()
@@ -169,7 +214,7 @@ export function formatExtensionReleaseNotes(input: {
   return `${sections.join("\n\n")}\n`;
 }
 
-async function gh(...args: string[]) {
+export async function gh(...args: string[]) {
   const p = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
   const [output, err, code] = await Promise.all([
     new Response(p.stdout).text(),
@@ -178,6 +223,92 @@ async function gh(...args: string[]) {
   ]);
   if (code) throw Error("GitHub operation failed: " + err);
   return output;
+}
+
+async function resolveRepo(): Promise<string> {
+  if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
+  return JSON.parse(await gh("repo", "view", "--json", "nameWithOwner"))
+    .nameWithOwner;
+}
+
+export async function loadPreviousReleaseState(explicitRepo?: string): Promise<{
+  repo: string;
+  pages: GitHubReleaseSummary[];
+  previousTag: string | null;
+  previousPackages: ReleasePackage[] | null;
+  previousChecksums: Map<string, string>;
+}> {
+  const repo = explicitRepo ?? (await resolveRepo());
+  const pagesRaw = await gh(
+    "api",
+    "--paginate",
+    "--jq",
+    ".[]",
+    `repos/${repo}/releases?per_page=100`,
+  );
+  const pages: GitHubReleaseSummary[] = pagesRaw
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const previousTag = selectPreviousExtensionsRelease(pages);
+  if (!previousTag) {
+    return {
+      repo,
+      pages,
+      previousTag: null,
+      previousPackages: null,
+      previousChecksums: new Map(),
+    };
+  }
+  const releaseSummary = pages.find((r) => r.tag_name === previousTag);
+  const assetNames = new Set(
+    (releaseSummary?.assets ?? []).map((a) => a.name),
+  );
+  const rawPrev = await gh(
+    "release",
+    "download",
+    previousTag,
+    "-R",
+    repo,
+    "--pattern",
+    "packages.json",
+    "--output",
+    "-",
+  );
+  const parsedPrev = JSON.parse(rawPrev);
+  const previousPackages = Array.isArray(parsedPrev)
+    ? (parsedPrev as ReleasePackage[])
+    : null;
+  let previousChecksums = new Map<string, string>();
+  if (assetNames.has("SHA256SUMS")) {
+    const rawSums = await gh(
+      "release",
+      "download",
+      previousTag,
+      "-R",
+      repo,
+      "--pattern",
+      "SHA256SUMS",
+      "--output",
+      "-",
+    );
+    previousChecksums = parseChecksums(rawSums);
+  }
+  if (previousPackages) {
+    for (const pkg of previousPackages) {
+      if (!assetNames.has(pkg.artifact)) {
+        previousChecksums.delete(pkg.artifact);
+      }
+    }
+  }
+  return {
+    repo,
+    pages,
+    previousTag,
+    previousPackages,
+    previousChecksums,
+  };
 }
 
 async function tryGit(...args: string[]): Promise<string | null> {
@@ -192,21 +323,79 @@ async function tryGit(...args: string[]): Promise<string | null> {
 async function mapWorkspacesById(): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   for (const dir of extensions) {
-    const entry = Bun.file(`${dir}/src/index.ts`);
-    if (!(await entry.exists())) continue;
-    const text = await entry.text();
-    const match = /\bid:\s*["']([^"']+)["']/.exec(text);
-    if (match?.[1]) map.set(match[1], dir);
+    const src = await readSourceExtension(dir);
+    map.set(src.id, dir);
   }
   return map;
 }
 
+async function printReusePlan() {
+  const { previousTag, previousPackages, previousChecksums } =
+    await loadPreviousReleaseState();
+  if (!previousTag || !previousPackages) {
+    console.log("PICLOOM_REUSED_EXTENSIONS=");
+    return;
+  }
+  const prevById = new Map(previousPackages.map((p) => [p.id, p]));
+  const reusedIds: string[] = [];
+  for (const dir of extensions) {
+    const src = await readSourceExtension(dir);
+    if (canReuseReleasePackage(src, prevById, previousChecksums)) {
+      reusedIds.push(src.id);
+    }
+  }
+  console.log(`PICLOOM_REUSED_EXTENSIONS=${reusedIds.join(",")}`);
+}
+
+async function materializeReleasePlan(repo: string) {
+  const planFile = Bun.file("dist/release-plan.json");
+  if (!(await planFile.exists())) return;
+  const plan: ReleasePlanEntry[] = await planFile.json();
+  for (const entry of plan) {
+    if (!entry.reusedFrom) continue;
+    await gh(
+      "release",
+      "download",
+      entry.reusedFrom,
+      "-R",
+      repo,
+      "--pattern",
+      entry.artifact,
+      "--dir",
+      "dist",
+      "--clobber",
+    );
+  }
+  const packages: ReleasePackage[] = plan.map(
+    ({ id, version, apiVersion, sdk, artifact }) => ({
+      id,
+      version,
+      apiVersion,
+      sdk,
+      artifact,
+    }),
+  );
+  const sums = plan.map((e) => `${e.sha256}  ${e.artifact}`);
+  await writeFile("dist/packages.json", JSON.stringify(packages, null, 2) + "\n");
+  await writeFile("dist/SHA256SUMS", sums.join("\n") + "\n");
+  await rm("dist/release-plan.json", { force: true });
+}
+
 async function main() {
+  if (process.argv[2] === "plan") {
+    await printReusePlan();
+    return;
+  }
+
   const runNumber = process.env.GITHUB_RUN_NUMBER;
   if (!runNumber || !/^[0-9]+$/.test(runNumber))
     throw Error("Missing GitHub Actions run number");
   const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
   const tag = `extensions-${date}-${runNumber}`;
+
+  const { repo, pages, previousTag, previousPackages } =
+    await loadPreviousReleaseState();
+  await materializeReleasePlan(repo);
 
   const packages: ReleasePackage[] = await Bun.file("dist/packages.json").json();
   const archives = new Set(
@@ -243,22 +432,20 @@ async function main() {
   }
   if (checksums.size) throw Error("Unexpected release checksums");
 
-  const repo = JSON.parse(
-    await gh("repo", "view", "--json", "nameWithOwner"),
-  ).nameWithOwner;
-  const pages: GitHubReleaseSummary[] = JSON.parse(
-    await gh(
-      "api",
-      "--paginate",
-      "--slurp",
-      `repos/${repo}/releases?per_page=100`,
-    ),
-  ).flat();
   if (pages.some((r) => r.tag_name === tag))
     throw Error("Release already exists");
-  const tags = JSON.parse(
-    await gh("api", "--paginate", "--slurp", `repos/${repo}/tags?per_page=100`),
-  ).flat();
+  const tagsRaw = await gh(
+    "api",
+    "--paginate",
+    "--jq",
+    ".[]",
+    `repos/${repo}/tags?per_page=100`,
+  );
+  const tags = tagsRaw
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
   if (tags.some((t: any) => t.name === tag)) throw Error("Tag already exists");
 
   const commit = (
@@ -270,23 +457,8 @@ async function main() {
     )
   ).trim();
 
-  const previousTag = selectPreviousExtensionsRelease(pages);
-  let previousPackages: ReleasePackage[] | null = null;
   const commitsById: Record<string, CommitRecord[]> = {};
-
   if (previousTag) {
-    const rawPrev = await gh(
-      "release",
-      "download",
-      previousTag,
-      "--pattern",
-      "packages.json",
-      "--output",
-      "-",
-    );
-    const parsedPrev = JSON.parse(rawPrev);
-    if (Array.isArray(parsedPrev)) previousPackages = parsedPrev;
-
     const hasPrevCommit = await tryGit(
       "rev-parse",
       "--verify",
