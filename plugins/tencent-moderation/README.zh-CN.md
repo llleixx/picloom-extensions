@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-先按[安装插件](https://llleixx.github.io/picloom/guide/plugins.html)安装 ZIP，在 **配置 → 处理链** 的保存后处理链中添加本插件步骤，填写腾讯云审核凭据与策略 ID（`BizType`），并将处理链关联到上传配置。
+先按[安装插件](https://llleixx.github.io/picloom/zh/guide/plugins.html)安装 ZIP，在 **配置 → 处理链** 的保存后处理链中添加本插件步骤，填写腾讯云审核凭据与策略 ID（`BizType`），并将处理链关联到上传配置。
 
 默认上传文件内容送审。上传测试图片后，在后台任务中检查审核结果。
 
@@ -44,6 +44,6 @@
 
 ## 行为与限制
 
-`Pass` 提出放行意见，`Review` 提出屏蔽意见，`Block` 按 `blockAction` 提出屏蔽或删除意见。图片详情保留建议、标签、评分和请求 ID 摘要。公开访问时机与累计处置见[保存后处理链](https://llleixx.github.io/picloom/guide/pipelines.html)。
+`Pass` 提出放行意见，`Review` 提出屏蔽意见，`Block` 按 `blockAction` 提出屏蔽或删除意见。图片详情保留建议、标签、评分和请求 ID 摘要。公开访问时机与累计处置见[保存后处理链](https://llleixx.github.io/picloom/zh/guide/pipelines.html)。
 
 内容模式超出大小上限会审核失败，不自动重试；配置上限不改变腾讯云限制。URL 模式需配置公开图片域名，且腾讯云能访问该链接；它审核当前已发布的内容。前序步骤替换图片时应使用内容模式，以审核处理链中的新内容。GIF 仅审核抽样帧。

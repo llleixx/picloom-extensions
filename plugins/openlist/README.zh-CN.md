@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-先按[安装插件](https://llleixx.github.io/picloom/guide/plugins.html)安装 ZIP。在 **配置 → 存储源** 选择本插件。
+先按[安装插件](https://llleixx.github.io/picloom/zh/guide/plugins.html)安装 ZIP。在 **配置 → 存储源** 选择本插件。
 
 填写 OpenList 服务地址、挂载目录和 API 令牌。将存储源加入上传配置的存储组，上传一张图片，检查挂载目录及返回链接。
 
@@ -40,6 +40,6 @@
 
 支持上传、读取、删除和导入，实际能力取决于上游挂载。默认跳转到上游下载地址，关闭 `redirect` 后由 Picloom 转发；下载地址需能在不携带 API 令牌的情况下读取。服务端点和挂载目录创建后不可修改。
 
-删除使用写入成功或导入时保存的对象定位。缺少定位时会记录删除失败，可按[图片管理说明](https://llleixx.github.io/picloom/guide/files.html)将副本人工标记为已删除并保留远端文件。
+删除使用写入成功或导入时保存的对象定位。缺少定位时会记录删除失败，可按[图片管理说明](https://llleixx.github.io/picloom/zh/guide/files.html)将副本人工标记为已删除并保留远端文件。
 
 导入需要目录访问权限，不支持额外目录密码。扫描使用 OpenList 的目录列表，可能受缓存影响。网络故障、超时、限流和上游服务错误可重试；写入中断或超时后远端可能已保存，重试可能产生重复对象。

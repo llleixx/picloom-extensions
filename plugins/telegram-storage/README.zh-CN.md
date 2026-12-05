@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-先按[安装插件](https://llleixx.github.io/picloom/guide/plugins.html)安装 ZIP。在 **配置 → 存储源** 选择本插件。
+先按[安装插件](https://llleixx.github.io/picloom/zh/guide/plugins.html)安装 ZIP。在 **配置 → 存储源** 选择本插件。
 
 创建机器人，将其加入目标聊天并授予发送文档所需权限。填写令牌和数字聊天 ID，加入上传配置的存储组；上传图片后确认聊天中出现文档，公开链接可以读取。
 
@@ -34,4 +34,4 @@
 
 单文件上限为 20,000,000 字节。读取由 Picloom 转发，不向访问者暴露机器人令牌。不支持导入；上传中断或超时后文档可能已发送，临时故障重试可能产生重复消息。聊天 ID 创建后不可修改。
 
-删除受消息时间与机器人权限限制。Telegram 明确返回消息不存在时完成删除。消息无法删除（例如超过 48 小时）时，Picloom 会记录删除失败；可按[图片管理说明](https://llleixx.github.io/picloom/guide/files.html)将副本人工标记为已删除，远端消息不会因此删除。其他 API、认证或网络错误仍会报错。
+删除受消息时间与机器人权限限制。Telegram 明确返回消息不存在时完成删除。消息无法删除（例如超过 48 小时）时，Picloom 会记录删除失败；可按[图片管理说明](https://llleixx.github.io/picloom/zh/guide/files.html)将副本人工标记为已删除，远端消息不会因此删除。其他 API、认证或网络错误仍会报错。

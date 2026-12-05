@@ -8,7 +8,7 @@ Review pornography, pornographic illustrations and optional suggestive content o
 
 ## Get started
 
-[Install the ZIP (中文)](https://llleixx.github.io/picloom/guide/plugins.html), add this plugin to a post-save pipeline in **Configuration → Pipelines**, select categories, threshold and action, then connect the pipeline to an upload profile.
+[Install the ZIP](https://llleixx.github.io/picloom/guide/plugins.html), add this plugin to a post-save pipeline in **Configuration → Pipelines**, select categories, threshold and action, then connect the pipeline to an upload profile.
 
 Upload a test image and check its review result in image details. Matches block access by default; deletion is optional. Place notification plugins after moderation.
 
@@ -38,7 +38,7 @@ Default configuration:
 
 ## Behavior and limitations
 
-Any selected category reaching the threshold in any sampled frame is a match. Scores are not added together. The threshold is not an accuracy guarantee; adjust it based on false positives and missed detections. Enabling `Sexy` may also match swimwear or portrait photography. A passing result from this plugin never reverses an existing block or delete decision. See the [post-save pipeline guide (中文)](https://llleixx.github.io/picloom/guide/pipelines.html) for public access timing, cumulative dispositions and when configuration changes take effect.
+Any selected category reaching the threshold in any sampled frame is a match. Scores are not added together. The threshold is not an accuracy guarantee; adjust it based on false positives and missed detections. Enabling `Sexy` may also match swimwear or portrait photography. A passing result from this plugin never reverses an existing block or delete decision. See the [post-save pipeline guide](https://llleixx.github.io/picloom/guide/pipelines.html) for public access timing, cumulative dispositions and when configuration changes take effect.
 
 Static images are reviewed once. Multi-frame images, such as GIF and animated WebP, are sampled evenly by frame index, including the first and last frames. Images with fewer frames than the limit are reviewed in full. For example, 21 frames with a limit of 5 selects frames 1, 6, 11, 16 and 21. Frame duration does not affect selection; unsampled frames are not reviewed. More samples require more CPU time.
 

@@ -10,9 +10,9 @@ Install `picloom.horizon-<version>.zip` as Owner in **Configuration → Themes**
 
 以 Owner 在 **配置 → 主题** 安装 ZIP，配置、预览并应用。每个版本从自己的默认配置开始。ZIP 可按下方命令构建。
 
-Site name, description, Logo, favicon and language are configured in **Administration → Settings** (**Website**). See [using themes (中文)](https://llleixx.github.io/picloom/guide/themes.html) for full instructions.
+Site name, description, Logo, favicon and language are configured in **Administration → Settings** (**Website**). See [using themes](https://llleixx.github.io/picloom/guide/themes.html) for full instructions.
 
-网站名称、简介、Logo、favicon 和语言在 **管理 → 设置** 的 **「网站」** 分区配置。详细步骤见[使用主题](https://llleixx.github.io/picloom/guide/themes.html)。
+网站名称、简介、Logo、favicon 和语言在 **管理 → 设置** 的 **「网站」** 分区配置。详细步骤见[使用主题](https://llleixx.github.io/picloom/zh/guide/themes.html)。
 
 Choose the copy format and auto-copy setting at the top-right of the drop area. Signed-in users can select or create tags and collections beside the upload profile dropdown. Selected items can be removed directly; use the count to see more. Selection opens in a compact popover on desktop and a bottom sheet on mobile.
 

@@ -23,6 +23,6 @@ Include a usable JSON configuration example in Get started. Use placeholders for
 
 Plugin READMEs are the source for plugin-specific details. The main site maintains the plugin directory, installation workflow and pipeline recipes, linking directly to the Chinese README. Built-in plugin documentation stays in the main repository.
 
-Link to the main site's [pipeline guide (中文)](https://llleixx.github.io/picloom/guide/pipelines.html) for shared timing and disposition rules instead of duplicating them. Keep plugin-specific exceptions in its README.
+Link to the main site's [pipeline guide](https://llleixx.github.io/picloom/guide/pipelines.html) for shared timing and disposition rules instead of duplicating them. Keep plugin-specific exceptions in its README.
 
 When adding a plugin, update the extension lists in both root READMEs and the main site's plugin list and sidebar. When changing behavior or configuration, update both plugin languages.

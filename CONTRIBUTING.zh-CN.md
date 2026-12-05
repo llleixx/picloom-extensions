@@ -23,6 +23,6 @@
 
 单个插件的详细说明只维护在插件 README。主站维护插件目录、安装流程和处理链场景，直接链接中文 README。内置插件文档在主仓库维护。
 
-通用执行时机和累计处置规则链接主站[处理链说明](https://llleixx.github.io/picloom/guide/pipelines.html)，不重复展开；插件特有的例外留在各自 README。
+通用执行时机和累计处置规则链接主站[处理链说明](https://llleixx.github.io/picloom/zh/guide/pipelines.html)，不重复展开；插件特有的例外留在各自 README。
 
 新增插件时，同步根目录中英文 README 的扩展列表及主站插件列表、侧栏。修改行为或配置时，同步插件的两种语言。

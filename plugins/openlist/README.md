@@ -8,7 +8,7 @@ Use storage mounted in OpenList through its API.
 
 ## Get started
 
-[Install the ZIP (中文)](https://llleixx.github.io/picloom/guide/plugins.html), then select this plugin in **Configuration → Storage sources**.
+[Install the ZIP](https://llleixx.github.io/picloom/guide/plugins.html), then select this plugin in **Configuration → Storage sources**.
 
 Set the OpenList service URL, mount directory and API token. Add the source to the upload profile’s storage group, then upload an image and verify the mounted directory and returned link.
 
@@ -40,6 +40,6 @@ Fields marked immutable cannot change after creation.
 
 Supports upload, read, delete and import, subject to the upstream mount. Reads redirect to the upstream download URL by default; disable `redirect` to serve content through Picloom. Download URLs must work without the API token. The endpoint and mount directory cannot change after creation.
 
-Deletion requires the object location saved after a successful write or import. Missing location causes deletion failure; use [image management (中文)](https://llleixx.github.io/picloom/guide/files.html) to manually mark the replica as deleted while retaining the remote file.
+Deletion requires the object location saved after a successful write or import. Missing location causes deletion failure; use [image management](https://llleixx.github.io/picloom/guide/files.html) to manually mark the replica as deleted while retaining the remote file.
 
 Import requires directory access and does not accept a separate directory password. Scans use OpenList listings, which may be cached. Network failures, timeouts, rate limits and upstream server errors allow retries; an interrupted or timed-out write may already have saved the object, so retries can create duplicates.
