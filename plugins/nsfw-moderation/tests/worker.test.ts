@@ -1,12 +1,16 @@
 import { expect, test } from "bun:test";
-import { buildWorker } from "../scripts/build-worker";
-import { WorkerClassifier, readScores } from "../src/classifier";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { prepareAssets } from "../scripts/prepare-assets";
+import { IMAGE_SIZE, WorkerClassifier, readScores } from "../src/classifier";
 import { safeScores } from "./helpers";
 
-const pixels = new Uint8Array(224 * 224 * 3).fill(128);
-const predictions = Object.entries(safeScores()).map(
-  ([className, probability]) => ({ className, probability }),
-);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const pixels = new Uint8Array(IMAGE_SIZE * IMAGE_SIZE * 3).fill(128);
+const dummyAssets = async () => ({
+  wasmPath: join(root, "assets", "ort-wasm-simd-threaded.wasm"),
+  modelPath: join(root, "assets", "model.onnx"),
+});
 
 function createInlineWorkerFactory(source: string) {
   const urls = new Set<string>();
@@ -29,10 +33,12 @@ test("invalid or incomplete model predictions cannot pass", () => {
   for (const invalid of [
     null,
     [],
-    predictions.slice(1),
-    [...predictions.slice(1), predictions[1]],
-    predictions.map((p) => ({ ...p, probability: NaN })),
-    predictions.map((p) => ({ ...p, probability: 2 })),
+    {},
+    { NSFW: 0.5 },
+    { NSFW: 0.5, SFW: 0.5, extra: 0 },
+    { NSFW: NaN, SFW: 1 },
+    { NSFW: 1.2, SFW: -0.2 },
+    { NSFW: 0.2, SFW: 0.2 },
   ]) {
     expect(() => readScores(invalid)).toThrow("Invalid NSFW model output");
   }
@@ -41,17 +47,17 @@ test("invalid or incomplete model predictions cannot pass", () => {
 test("worker load errors and malformed responses are nonretryable; unexpected exit is retryable", async () => {
   for (const [source, expected] of [
     [
-      'postMessage({type:"error",phase:"load"})',
+      'self.onmessage=()=>postMessage({type:"error",phase:"load"})',
       { code: "FAILED", retryable: false },
     ],
     [
-      'postMessage({type:"ready"}); self.onmessage=()=>postMessage({type:"result", predictions: []})',
+      'self.onmessage=({data})=>postMessage(data.type==="init"?{type:"ready"}:{type:"result",scores:{}})',
       { code: "INVALID_DATA", retryable: false },
     ],
-    ["process.exit(1)", { code: "FAILED", retryable: true }],
+    ["self.onmessage=()=>process.exit(1)", { code: "FAILED", retryable: true }],
   ] as const) {
     const factory = createInlineWorkerFactory(source);
-    const classifier = new WorkerClassifier(factory.create);
+    const classifier = new WorkerClassifier(factory.create, dummyAssets);
     try {
       await expect(
         classifier.classify(pixels, AbortSignal.timeout(2000)),
@@ -64,9 +70,9 @@ test("worker load errors and malformed responses are nonretryable; unexpected ex
 });
 
 test("cancelled worker initialization and inference can be followed by a new worker", async () => {
-  const source = `setTimeout(()=>postMessage({type:"ready"}),30); self.onmessage=()=>setTimeout(()=>postMessage({type:"result",predictions:${JSON.stringify(predictions)}}),30);`;
+  const source = `self.onmessage=({data})=>setTimeout(()=>postMessage(data.type==="init"?{type:"ready"}:{type:"result",scores:${JSON.stringify(safeScores())}}),30);`;
   const factory = createInlineWorkerFactory(source);
-  const classifier = new WorkerClassifier(factory.create);
+  const classifier = new WorkerClassifier(factory.create, dummyAssets);
   try {
     await expect(
       classifier.classify(pixels, AbortSignal.timeout(5)),
@@ -86,31 +92,32 @@ test("cancelled worker initialization and inference can be followed by a new wor
   }
 });
 
-test("real bundled CPU model runs repeatedly without network while the main thread responds", async () => {
-  const bundled = await buildWorker();
+test("real bundled WASM model runs repeatedly without network while the main thread responds", async () => {
+  await prepareAssets();
+  const bundled = await Bun.build({
+    entrypoints: [join(root, "src", "workers", "classifier.ts")],
+    target: "bun",
+    format: "esm",
+  });
   expect(bundled.success).toBe(true);
   const source = await bundled.outputs[0]!.text();
   const factory = createInlineWorkerFactory(
     `globalThis.fetch=()=>{throw new Error("Network disabled by test")};\n${source}`,
   );
-  const classifier = new WorkerClassifier(factory.create);
+  const classifier = new WorkerClassifier(factory.create, dummyAssets);
   let ticks = 0;
   const timer = setInterval(() => ticks++, 10);
   try {
     const first = await classifier.classify(pixels, AbortSignal.timeout(15000));
-    expect(Object.keys(first).sort()).toEqual([
-      "Drawing",
-      "Hentai",
-      "Neutral",
-      "Porn",
-      "Sexy",
-    ]);
-    expect(Object.values(first).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 4);
+    expect(Object.keys(first).sort()).toEqual(["NSFW", "SFW"]);
+    expect(first.NSFW + first.SFW).toBeCloseTo(1, 5);
+    expect(first.SFW).toBeGreaterThan(first.NSFW);
     const before = ticks;
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++) {
       expect(
         await classifier.classify(pixels, AbortSignal.timeout(15000)),
       ).toEqual(first);
+    }
     expect(ticks).toBeGreaterThan(before + 3);
   } finally {
     clearInterval(timer);

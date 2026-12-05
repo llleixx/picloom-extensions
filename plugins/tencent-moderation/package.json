@@ -12,7 +12,7 @@
     "@types/bun": "1.4.5",
     "sharp": "0.35.6",
     "typescript": "6.0.3",
-    "@picloom/plugin-tools": "0.2.0"
+    "@picloom/plugin-tools": "0.2.1"
   },
   "engines": {
     "bun": ">=1.4.5"

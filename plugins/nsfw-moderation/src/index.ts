@@ -3,7 +3,7 @@ import { createRuntime } from "./runtime";
 
 export default definePlugin({
   id: "picloom.nsfw-moderation",
-  version: "1.1.0",
+  version: "2.0.0",
   kind: "processor",
   author: "Picloom",
   defaultLocale: "en-US",
@@ -11,16 +11,10 @@ export default definePlugin({
     "en-US": {
       "package.name": "Local NSFW Moderation",
       "package.description":
-        "Review images locally with an offline NSFW model after saving.",
-      "settings.categories.label": "Categories",
-      "settings.categories.description":
-        "Any selected category reaching the threshold in a sampled frame is a match.",
-      "settings.categories.porn": "Pornography (Porn)",
-      "settings.categories.hentai": "Pornographic illustrations (Hentai)",
-      "settings.categories.sexy": "Suggestive content (Sexy)",
+        "Review images locally with a fast offline NSFW classifier after saving.",
       "settings.threshold.label": "Threshold",
       "settings.threshold.description":
-        "Per-category score, not an accuracy guarantee. Scores are not added together.",
+        "Any sampled frame reaching this NSFW probability is a match. Not an accuracy guarantee.",
       "settings.blockAction.label": "On match",
       "settings.blockAction.block": "Block access",
       "settings.blockAction.delete": "Delete",
@@ -36,16 +30,10 @@ export default definePlugin({
     },
     "zh-CN": {
       "package.name": "本地 NSFW 审核",
-      "package.description": "图片保存后使用离线 NSFW 模型在本机审核。",
-      "settings.categories.label": "检测类别",
-      "settings.categories.description":
-        "任一抽样帧的任一选定类别达到阈值即命中。",
-      "settings.categories.porn": "色情（Porn）",
-      "settings.categories.hentai": "色情动漫（Hentai）",
-      "settings.categories.sexy": "性感内容（Sexy）",
+      "package.description": "图片保存后使用轻量离线 NSFW 模型在本机审核。",
       "settings.threshold.label": "命中阈值",
       "settings.threshold.description":
-        "按单个类别分数判断，不代表准确率；不同类别分数不相加。",
+        "任一抽样帧的 NSFW 分数达到阈值即命中；阈值不代表准确率。",
       "settings.blockAction.label": "命中处置",
       "settings.blockAction.block": "屏蔽",
       "settings.blockAction.delete": "删除",
@@ -62,32 +50,10 @@ export default definePlugin({
   },
   stages: {
     post_save: {
-      configSchemaVersion: 1,
+      configSchemaVersion: 2,
       configSchema: {
         type: "object",
         properties: {
-          categories: {
-            type: "array",
-            minItems: 1,
-            maxItems: 3,
-            uniqueItems: true,
-            items: {
-              type: "string",
-              enum: ["Porn", "Hentai", "Sexy"],
-              "x-ui": {
-                enumKeys: [
-                  "settings.categories.porn",
-                  "settings.categories.hentai",
-                  "settings.categories.sexy",
-                ],
-              },
-            },
-            default: ["Porn", "Hentai"],
-            "x-ui": {
-              labelKey: "settings.categories.label",
-              descriptionKey: "settings.categories.description",
-            },
-          },
           threshold: {
             type: "number",
             exclusiveMinimum: 0,
@@ -144,7 +110,6 @@ export default definePlugin({
           },
         },
         required: [
-          "categories",
           "threshold",
           "blockAction",
           "maxFrames",
@@ -152,6 +117,15 @@ export default definePlugin({
           "timeoutMs",
         ],
         additionalProperties: false,
+      },
+      async migrateConfig({ from, config }) {
+        if (from.configSchemaVersion === 1 || from.configSchemaVersion === 2) {
+          const { categories: _removed, ...rest } = config;
+          return rest;
+        }
+        throw new Error(
+          `Unsupported config schema version: ${from.configSchemaVersion}`,
+        );
       },
       async createInstance({ config, services }) {
         return createRuntime(config, services);

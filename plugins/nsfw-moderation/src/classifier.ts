@@ -1,14 +1,15 @@
 import { PluginError } from "@picloom/plugin-sdk";
 
-export const classes = [
-  "Drawing",
-  "Hentai",
-  "Neutral",
-  "Porn",
-  "Sexy",
-] as const;
+export const IMAGE_SIZE = 384;
+export const classes = ["NSFW", "SFW"] as const;
 export type ClassName = (typeof classes)[number];
 export type Scores = Record<ClassName, number>;
+
+export interface WorkerAssets {
+  readonly wasmPath: string;
+  readonly modelPath: string;
+}
+
 export interface Classifier {
   classify(pixels: Uint8Array, signal: AbortSignal): Promise<Scores>;
   dispose(): void;
@@ -17,21 +18,25 @@ export interface Classifier {
 export function readScores(value: unknown): Scores {
   const invalid = () =>
     new PluginError("INVALID_DATA", "Invalid NSFW model output");
-  if (!Array.isArray(value) || value.length !== classes.length) throw invalid();
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw invalid();
+  const raw = value as Record<string, unknown>;
+  if (Object.keys(raw).length !== classes.length) throw invalid();
   const result = {} as Scores;
-  for (const item of value) {
+  let sum = 0;
+  for (const name of classes) {
+    const prob = raw[name];
     if (
-      !item ||
-      !classes.includes(item.className) ||
-      item.className in result ||
-      typeof item.probability !== "number" ||
-      !Number.isFinite(item.probability) ||
-      item.probability < 0 ||
-      item.probability > 1
+      typeof prob !== "number" ||
+      !Number.isFinite(prob) ||
+      prob < 0 ||
+      prob > 1
     )
       throw invalid();
-    result[item.className as ClassName] = item.probability;
+    result[name] = prob;
+    sum += prob;
   }
+  if (Math.abs(sum - 1) > 1e-3) throw invalid();
   return result;
 }
 
@@ -41,7 +46,10 @@ export class WorkerClassifier implements Classifier {
   private ready = false;
   private rejectPending?: (error: unknown) => void;
 
-  constructor(private readonly createWorker: () => Worker) {}
+  constructor(
+    private readonly createWorker: () => Worker,
+    private readonly resolveAssets: () => Promise<WorkerAssets>,
+  ) {}
 
   private stop() {
     const worker = this.worker;
@@ -50,7 +58,12 @@ export class WorkerClassifier implements Classifier {
     worker?.terminate();
   }
 
-  private exchange(signal: AbortSignal, pixels?: Uint8Array): Promise<unknown> {
+  private exchange(
+    signal: AbortSignal,
+    request:
+      | { type: "init"; wasmPath: string; modelPath: string }
+      | { type: "classify"; pixels: Uint8Array },
+  ): Promise<unknown> {
     signal.throwIfAborted();
     return new Promise((resolve, reject) => {
       const finish = (error?: unknown, value?: unknown) => {
@@ -102,17 +115,17 @@ export class WorkerClassifier implements Classifier {
                   : "NSFW inference failed",
               ),
             );
-          } else if (pixels === undefined && data?.type === "ready") {
+          } else if (request.type === "init" && data?.type === "ready") {
             this.ready = true;
             finish(undefined);
-          } else if (pixels !== undefined && data?.type === "result") {
-            finish(undefined, data.predictions);
+          } else if (request.type === "classify" && data?.type === "result") {
+            finish(undefined, data.scores);
           } else
             fail(
               new PluginError("INVALID_DATA", "Invalid NSFW worker response"),
             );
         };
-        if (pixels !== undefined) worker.postMessage(pixels);
+        worker.postMessage(request);
       } catch {
         fail(new PluginError("FAILED", "NSFW worker could not be started"));
       }
@@ -120,8 +133,17 @@ export class WorkerClassifier implements Classifier {
   }
 
   async classify(pixels: Uint8Array, signal: AbortSignal) {
-    if (!this.ready) await this.exchange(signal);
-    const result = await this.exchange(signal, pixels);
+    if (!this.ready) {
+      let assets: WorkerAssets;
+      try {
+        assets = await this.resolveAssets();
+      } catch {
+        throw new PluginError("FAILED", "NSFW model assets could not be resolved");
+      }
+      signal.throwIfAborted();
+      await this.exchange(signal, { type: "init", ...assets });
+    }
+    const result = await this.exchange(signal, { type: "classify", pixels });
     try {
       return readScores(result);
     } catch (error) {

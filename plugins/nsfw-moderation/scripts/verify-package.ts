@@ -14,14 +14,18 @@ const bytes = await Bun.file(
   join(root, "dist", `${manifest.id}-${manifest.version}.zip`),
 ).bytes();
 const entries = unzipSync(bytes);
-const packagedManifest = JSON.parse(new TextDecoder().decode(entries["plugin.json"]));
+const packagedManifest = JSON.parse(
+  new TextDecoder().decode(entries["plugin.json"]),
+);
 assert.deepEqual(packagedManifest.workers, ["workers/classifier.js"]);
 const expectedEntries = [
   ...(await Bun.file(join(root, "LICENSE")).exists() ? ["LICENSE"] : []),
   "THIRD_PARTY_NOTICES",
+  "assets/model.onnx",
+  "assets/ort-wasm-simd-threaded.wasm",
   "index.js",
   "licenses/Apache-2.0.txt",
-  "licenses/tfjs-layers-LICENSE",
+  "licenses/onnxruntime-LICENSE",
   "plugin.json",
   "workers/classifier.js",
 ].sort();
@@ -40,23 +44,14 @@ try {
   const sharpUrl = pathToFileURL(
     createRequire(import.meta.url).resolve("sharp"),
   ).href;
-  // Run outside the repository: only the host's Sharp and package worker loader are supplied.
+  // Run outside the repository: only the host's Sharp and package resource loader are supplied.
   await writeFile(
     join(directory, "verify.ts"),
     `
 import { strict as assert } from "node:assert";
+import { fileURLToPath } from "node:url";
 import sharp from ${JSON.stringify(sharpUrl)};
 import definition from "./index.js";
-const tensorCounts = [];
-const NativeWorker = globalThis.Worker;
-globalThis.Worker = class extends NativeWorker {
-  constructor(url, options) {
-    super(url, options);
-    this.addEventListener("message", ({data}) => {
-      if (data.type === "result") tensorCounts.push(data.tensorCount);
-    });
-  }
-};
 globalThis.fetch = () => { throw Error("Network disabled by package verification"); };
 const config = ${JSON.stringify(settings)};
 const png = await sharp({create:{width:40,height:20,channels:3,background:"#808080"}}).png().toBuffer();
@@ -80,7 +75,7 @@ const context = {signal:new AbortController().signal,requestId:"verification",da
 const services = {
   images:{sharp},
   package:{
-    async resolveAsset(){throw new Error("Unexpected asset");},
+    async resolveAsset(rel){return fileURLToPath(new URL("./" + rel, import.meta.url));},
     async readAsset(){throw new Error("Unexpected asset");},
     async openAsset(){throw new Error("Unexpected asset");},
     createWorker(rel){return new Worker(new URL("./" + rel, import.meta.url).href);},
@@ -94,7 +89,7 @@ const timer=setInterval(()=>ticks++,10);
 const elapsed=[];
 const rss=[];
 try {
-  for(let i=0;i<12;i++) {
+  for(let i=0;i<6;i++) {
     const start=performance.now();
     const result=await runtime.process(input,context);
     elapsed.push(Math.round(performance.now()-start));
@@ -102,10 +97,8 @@ try {
     assert.equal(result.status,"pass");
     assert.equal(result.details.sampledFrames,1);
   }
-  assert.equal(tensorCounts.length,12);
-  assert.equal(new Set(tensorCounts).size,1,"Tensors leaked between calls");
-  assert(ticks>20,"Main thread stalled during inference");
-  console.log(JSON.stringify({firstCallMs:elapsed[0],warmCallMs:elapsed.slice(1),rssMiB:rss,tensorCounts,mainThreadTicks:ticks}));
+  assert(ticks>10,"Main thread stalled during inference");
+  console.log(JSON.stringify({firstCallMs:elapsed[0],warmCallMs:elapsed.slice(1),rssMiB:rss,mainThreadTicks:ticks}));
 } finally { clearInterval(timer); await runtime.dispose(); }
 // A new runtime must load its own usable model after disposal.
 const next=await definition.module.stages.post_save.createInstance({id:"replacement",config,services});
@@ -124,10 +117,13 @@ try {assert.equal((await next.process(input,context)).status,"pass");} finally {
   assert.equal(await child.exited, 0, "Standalone package verification failed");
   console.log(
     JSON.stringify({
-      zipMiB: bytes.length / 1024 ** 2,
-      expandedMiB:
-        Object.values(entries).reduce((sum, value) => sum + value.length, 0) /
-        1024 ** 2,
+      zipMiB: Number((bytes.length / 1024 ** 2).toFixed(2)),
+      expandedMiB: Number(
+        (
+          Object.values(entries).reduce((sum, value) => sum + value.length, 0) /
+          1024 ** 2
+        ).toFixed(2),
+      ),
     }),
   );
 

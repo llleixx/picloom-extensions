@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { PluginError, type FileInput } from "@picloom/plugin-sdk";
 import { image, services } from "../../../tests/services";
+import plugin from "../src/index";
 import { createRuntime, frameIndices } from "../src/runtime";
-import type { Classifier } from "../src/classifier";
+import { IMAGE_SIZE, type Classifier } from "../src/classifier";
 import { context, file, input, safeScores, settings } from "./helpers";
 
-test("category thresholds, optional Sexy and cumulative dispositions", async () => {
+test("NSFW threshold, block/delete dispositions, and v1 configuration migration", async () => {
   const source = input(file(await image()));
   let scores = safeScores();
   const classifier: Classifier = {
@@ -15,26 +16,20 @@ test("category thresholds, optional Sexy and cumulative dispositions", async () 
     dispose() {},
   };
   const runtime = createRuntime(settings, services({}), classifier);
-  scores = { Drawing: 0, Hentai: 0.4, Neutral: 0, Porn: 0.6, Sexy: 0 };
+  scores = { NSFW: 0.79, SFW: 0.21 };
   expect((await runtime.process(source, context())).status).toBe("pass");
-  scores = { Drawing: 0, Hentai: 0, Neutral: 0.2, Porn: 0.8, Sexy: 0 };
+  scores = { NSFW: 0.8, SFW: 0.2 };
   expect((await runtime.process(source, context())).status).toBe("block");
-  scores = { Drawing: 0, Hentai: 0.8, Neutral: 0.2, Porn: 0, Sexy: 0 };
+
   const deletion = createRuntime(
     { ...settings, blockAction: "delete" },
     services({}),
     classifier,
   );
   expect((await deletion.process(source, context())).status).toBe("delete");
-  scores = { Drawing: 0, Hentai: 0, Neutral: 0, Porn: 0, Sexy: 1 };
-  expect((await runtime.process(source, context())).status).toBe("pass");
-  const sexy = createRuntime(
-    { ...settings, categories: ["Sexy"] },
-    services({}),
-    classifier,
-  );
-  expect((await sexy.process(source, context())).status).toBe("block");
+
   // Existing decisions are accumulated by the host, never replaced.
+  scores = safeScores();
   expect(
     (
       await runtime.process(
@@ -43,12 +38,34 @@ test("category thresholds, optional Sexy and cumulative dispositions", async () 
       )
     ).status,
   ).toBe("pass");
+
+  const migrate = plugin.module.stages.post_save!.migrateConfig!;
+  expect(
+    await migrate({
+      from: { pluginVersion: "1.1.0", configSchemaVersion: 1 },
+      apiVersion: 1,
+      config: {
+        categories: ["Porn", "Hentai"],
+        threshold: 0.75,
+        blockAction: "delete",
+        maxFrames: 3,
+        maxContentMiB: 15,
+        timeoutMs: 25000,
+      },
+    }),
+  ).toEqual({
+    threshold: 0.75,
+    blockAction: "delete",
+    maxFrames: 3,
+    maxContentMiB: 15,
+    timeoutMs: 25000,
+  });
+
   await runtime.dispose?.();
   await deletion.dispose?.();
-  await sexy.dispose?.();
 });
 
-test("GIF and animated WebP sample non-first frames and aggregate category maxima", async () => {
+test("GIF and animated WebP sample non-first frames and aggregate score maxima", async () => {
   const sharp = services({}).images.sharp;
   for (const format of ["gif", "webp"] as const) {
     const frames = Buffer.concat(
@@ -67,10 +84,10 @@ test("GIF and animated WebP sample non-first frames and aggregate category maxim
     const observed: number[] = [];
     const runtime = createRuntime(settings, services({}), {
       async classify(pixels) {
-        expect(pixels.length).toBe(224 * 224 * 3);
+        expect(pixels.length).toBe(IMAGE_SIZE * IMAGE_SIZE * 3);
         observed.push(pixels[0]!);
         return observed.length === 3
-          ? { ...safeScores(), Neutral: 0.06, Porn: 0.91 }
+          ? { NSFW: 0.91, SFW: 0.09 }
           : safeScores();
       },
       dispose() {},
@@ -79,10 +96,12 @@ test("GIF and animated WebP sample non-first frames and aggregate category maxim
     expect(observed).toEqual([0, 50, 100, 150, 200]);
     expect(result.status).toBe("block");
     expect(result.details).toMatchObject({
+      model: "Marqo/nsfw-image-detection-384",
       totalFrames: 21,
       sampledFrames: 5,
-      matchedCategories: ["Porn"],
-      scores: { Porn: 0.91, Neutral: 0.96 },
+      matched: true,
+      score: 0.91,
+      scores: { NSFW: 0.91, SFW: 0.96 },
     });
     await runtime.dispose?.();
   }
@@ -91,7 +110,7 @@ test("GIF and animated WebP sample non-first frames and aggregate category maxim
   expect(frameIndices(21, 1)).toEqual([0]);
 });
 
-test("static images become RGB on white without changing the source", async () => {
+test("static images become letterboxed RGB on white without changing the source", async () => {
   const sharp = services({}).images.sharp;
   const bytes = await sharp({
     create: { width: 30, height: 10, channels: 4, background: "transparent" },
@@ -101,7 +120,7 @@ test("static images become RGB on white without changing the source", async () =
   const copy = Buffer.from(bytes);
   const runtime = createRuntime(settings, services({}), {
     async classify(pixels) {
-      expect(pixels.length).toBe(224 * 224 * 3);
+      expect(pixels.length).toBe(IMAGE_SIZE * IMAGE_SIZE * 3);
       expect(pixels.every((byte) => byte === 255)).toBe(true);
       return safeScores();
     },

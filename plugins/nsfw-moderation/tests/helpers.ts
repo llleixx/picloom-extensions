@@ -5,20 +5,18 @@ import type { Settings } from "../src/runtime";
 import type { Scores } from "../src/classifier";
 
 export const settings: Settings = {
-  categories: ["Porn", "Hentai"],
   threshold: 0.8,
   blockAction: "block",
   maxFrames: 5,
   maxContentMiB: 20,
   timeoutMs: 30000,
 };
+
 export const safeScores = (): Scores => ({
-  Drawing: 0.01,
-  Hentai: 0.01,
-  Neutral: 0.96,
-  Porn: 0.01,
-  Sexy: 0.01,
+  NSFW: 0.04,
+  SFW: 0.96,
 });
+
 export function file(bytes: Uint8Array): FileInput {
   return createMemoryFile(bytes, {
     byteSize: bytes.length,
@@ -27,6 +25,7 @@ export function file(bytes: Uint8Array): FileInput {
     height: null,
   });
 }
+
 export function input(
   source: FileInput,
 ): Parameters<PostSavePlugin["process"]>[0] {
@@ -50,6 +49,7 @@ export function input(
     file: source,
   };
 }
+
 export function context(
   signal = new AbortController().signal,
 ): Parameters<PostSavePlugin["process"]>[1] {

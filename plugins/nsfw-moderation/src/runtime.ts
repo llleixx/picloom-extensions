@@ -7,15 +7,14 @@ import {
   type PostSavePlugin,
 } from "@picloom/plugin-sdk";
 import {
+  IMAGE_SIZE,
   WorkerClassifier,
   classes,
   type Classifier,
-  type ClassName,
   type Scores,
 } from "./classifier";
 
 export interface Settings {
-  readonly categories: readonly ClassName[];
   readonly threshold: number;
   readonly blockAction: "block" | "delete";
   readonly maxFrames: number;
@@ -104,8 +103,15 @@ class Gate {
 export function createRuntime(
   config: Settings,
   services: InstanceServices,
-  classifier: Classifier = new WorkerClassifier(() =>
-    services.package.createWorker("workers/classifier.js"),
+  classifier: Classifier = new WorkerClassifier(
+    () => services.package.createWorker("workers/classifier.js"),
+    async () => {
+      const [wasmPath, modelPath] = await Promise.all([
+        services.package.resolveAsset("assets/ort-wasm-simd-threaded.wasm"),
+        services.package.resolveAsset("assets/model.onnx"),
+      ]);
+      return { wasmPath, modelPath };
+    },
   ),
 ): PostSavePlugin {
   const gate = new Gate();
@@ -180,7 +186,11 @@ export function createRuntime(
               .rotate()
               .toColourspace("srgb")
               .flatten({ background: "#ffffff" })
-              .resize(224, 224, { fit: "fill" })
+              .resize(IMAGE_SIZE, IMAGE_SIZE, {
+                fit: "contain",
+                background: "#ffffff",
+                kernel: "cubic",
+              })
               .removeAlpha()
               .raw();
             return withAbortSignal(image, signal, () => image.toBuffer());
@@ -190,20 +200,18 @@ export function createRuntime(
           for (const name of classes)
             scores[name] = Math.max(scores[name], frame[name]);
         }
-        const matchedCategories = config.categories.filter(
-          (name) => scores[name] >= config.threshold,
-        );
+        const matched = scores.NSFW >= config.threshold;
         const details: Config = {
-          model: "NSFWJS/MobileNetV2",
-          categories: [...config.categories],
+          model: "Marqo/nsfw-image-detection-384",
           threshold: config.threshold,
+          score: scores.NSFW,
           scores,
-          matchedCategories,
+          matched,
           totalFrames,
           sampledFrames: indices.length,
         };
         return {
-          status: matchedCategories.length ? config.blockAction : "pass",
+          status: matched ? config.blockAction : "pass",
           details,
         };
       } catch (error) {
