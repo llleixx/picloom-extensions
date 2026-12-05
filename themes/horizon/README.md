@@ -14,9 +14,9 @@ Site name, description, Logo, favicon and language are configured in **Administr
 
 网站名称、简介、Logo、favicon 和语言在 **管理 → 设置** 的 **「网站」** 分区配置。详细步骤见[使用主题](https://llleixx.github.io/picloom/zh/guide/themes.html)。
 
-Choose the copy format and auto-copy setting at the top-right of the drop area. Signed-in users can select or create tags and collections beside the upload profile dropdown. Selected items can be removed directly; use the count to see more. Selection opens in a compact popover on desktop and a bottom sheet on mobile.
+Upload from the translucent card on the right by clicking, pasting, or dropping images anywhere on the page; choose the upload profile, tags, collections, and copy format in the card’s bottom toolbar. After brief inactivity without open menus or active uploads, surrounding chrome softens and fades out to keep the scenery clear.
 
-在拖拽区右上角选择复制格式和自动复制。登录后，通过上传方案下拉框旁的按钮选择或创建标签与集合。已选项可直接移除，更多项通过数量入口查看。桌面端使用紧凑浮层，移动端使用底部弹层。
+通过右侧半透明轻卡片点击上传，或在页面任意位置拖放、粘贴图片；上传方案、标签与集合及复制格式均集成在卡片底部轻工具条中。无操作且无打开菜单或进行中上传时，周边文字与面板自动柔化退隐以留出完整画面。
 
 ## Configuration / 配置
 
@@ -26,7 +26,7 @@ Choose the copy format and auto-copy setting at the top-right of the drop area. 
 | Home description / 首页说明 | Reads the current language’s site description from site settings / 使用站点设置中当前语言的站点简介 |
 | Login heading and description / 登录标题与说明 | Independent localized theme fields / 独立的多语言主题配置 |
 | Rotation / 自动轮换 | On by default, every 6 seconds; configurable from 5–60 seconds / 默认开启，每 6 秒轮换，可设为 5–60 秒 |
-| Shade / 遮罩浓度 | Additional dark overlay for readability; `0.18` by default, configurable from `0–0.6` / 调整背景上的深色遮罩；默认 `0.18`，范围 `0–0.6` |
+| Shade / 遮罩浓度 | Additional dark overlay for readability; `0.08` by default, configurable from `0–0.6` / 调整背景上的深色遮罩；默认 `0.08`，范围 `0–0.6` |
 | Backgrounds / 背景列表 | Add, remove and reorder scenes; each has an image address, optional localized name and accent palette / 可增删、排序；每项包含图片地址、可选双语名称和配色 |
 
 The default list contains four local illustrations and needs no image service. Background addresses accept package asset paths or HTTP(S) URLs. Empty names use numbered labels. Failed images are skipped; an empty list or all failed images shows a gradient. Slideshow controls appear only with at least two loaded images. Rotation pauses when the document is hidden, and reduced-motion preference disables initial autoplay and transitions.

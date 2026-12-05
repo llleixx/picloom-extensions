@@ -2,7 +2,7 @@
 import type { ThemeContextOf } from "@picloom/theme-sdk";
 import type theme from "./index";
 import { onMounted, onUnmounted, ref } from "vue";
-import { Check, ChevronDown } from "lucide-vue-next";
+import { Check, ChevronUp } from "lucide-vue-next";
 const props = defineProps<{
   format: string;
   formats: readonly string[];
@@ -45,9 +45,13 @@ onUnmounted(() => {
 </script>
 <template>
   <details ref="root" class="hz-copy" @focusout="focusOut">
-    <summary role="button" :aria-label="`${t('copyFormat')}: ${format}`">
-      {{ t("copyMode") }}: {{ format
-      }}<ChevronDown :size="12" aria-hidden="true" />
+    <summary
+      role="button"
+      :title="`${t('copyFormat')}: ${format}`"
+      :aria-label="`${t('copyFormat')}: ${format}`"
+    >
+      <span>{{ format }}</span>
+      <ChevronUp :size="12" class="hz-copy-chevron" aria-hidden="true" />
     </summary>
     <div class="hz-copy-menu">
       <div role="group" :aria-label="t('copyFormat')">
@@ -80,39 +84,53 @@ onUnmounted(() => {
 <style scoped>
 .hz-copy {
   position: relative;
+  z-index: 15;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .hz-copy summary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 5px 7px;
-  border-radius: 5px;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
   list-style: none;
   cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 .hz-copy summary::-webkit-details-marker {
   display: none;
 }
 .hz-copy summary:hover,
 .hz-copy[open] summary {
-  color: var(--mint);
-  background: color-mix(in srgb, var(--mint) 8%, transparent);
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.12);
+}
+.hz-copy-chevron {
+  opacity: 0.72;
+  transition: transform 0.2s;
+}
+.hz-copy[open] .hz-copy-chevron {
+  transform: rotate(180deg);
 }
 .hz-copy-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  bottom: calc(100% + 10px);
   right: 0;
-  width: min(224px, calc(100vw - 112px));
+  z-index: 25;
+  width: min(216px, calc(100vw - 32px));
   padding: 8px;
   border: 1px solid var(--edge);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--popover);
   color: var(--paper);
-  box-shadow: 0 12px 32px rgba(3, 12, 28, 0.25);
-  backdrop-filter: blur(24px);
+  box-shadow: 0 16px 44px rgba(3, 12, 28, 0.32);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
 }
 .hz-copy-format {
   display: flex;
@@ -120,14 +138,14 @@ onUnmounted(() => {
   gap: 8px;
   width: 100%;
   min-height: 34px;
-  padding: 7px 8px;
-  border-radius: 5px;
+  padding: 7px 9px;
+  border-radius: 8px;
   text-align: left;
   font-size: 12px;
 }
 .hz-copy-format:hover,
 .hz-copy-format[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--mint) 10%, transparent);
+  background: color-mix(in srgb, var(--mint) 12%, transparent);
   color: var(--mint);
 }
 .hz-copy-check {
@@ -141,7 +159,7 @@ onUnmounted(() => {
   gap: 8px;
   min-height: 36px;
   margin-top: 6px;
-  padding: 10px 8px 4px;
+  padding: 10px 9px 4px;
   border-top: 1px solid var(--edge);
   font-size: 12px;
   cursor: pointer;
@@ -151,10 +169,12 @@ onUnmounted(() => {
   accent-color: var(--mint);
 }
 @media (pointer: coarse) {
-  .hz-copy summary,
+  .hz-copy summary {
+    min-height: 36px;
+  }
   .hz-copy-format,
   .hz-copy-auto {
-    min-height: 44px;
+    min-height: 42px;
   }
 }
 </style>
