@@ -82,7 +82,7 @@ function summarizePackageCommits(commits: CommitRecord[]): string[] {
     }
     const [, type, , bang, summary] = match;
     const isBreaking = Boolean(bang || bodyBreaking);
-    if (!isBreaking && type !== "feat" && type !== "fix" && type !== "perf")
+    if (!isBreaking && type !== "feat" && type !== "fix" && type !== "perf" && type !== "style")
       continue;
     const note =
       bodyBreaking && bodyBreaking.trim() !== summary!.trim()

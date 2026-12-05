@@ -71,6 +71,7 @@ describe("extension release notes", () => {
     ];
     const rawLog = [
       "bbbbbbbbbbbbbbbb\x1fdocs(horizon): update readme\x1f",
+      "cccccccccccccccc\x1fstyle(horizon): refine card spacing\x1f",
       "aaaaaaaaaaaaaaaa\x1ffeat(horizon): add bottom toolbar\x1f",
     ].join("\0");
 
@@ -85,7 +86,7 @@ describe("extension release notes", () => {
 
     expect(notes).toContain("### Updated");
     expect(notes).toContain(
-      "- **picloom.horizon** `1.4.4 → 1.5.0` (API 1, SDK 0.3.0)\n  - add bottom toolbar (`aaaaaaa`)",
+      "- **picloom.horizon** `1.4.4 → 1.5.0` (API 1, SDK 0.3.0)\n  - add bottom toolbar (`aaaaaaa`)\n  - refine card spacing (`ccccccc`)",
     );
     expect(notes).not.toContain("update readme");
     expect(notes).toContain(
