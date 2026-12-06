@@ -12,6 +12,7 @@
 | 腾讯云内容审核 | `picloom.tencent-moderation` | [简体中文](plugins/tencent-moderation/README.zh-CN.md) · [English](plugins/tencent-moderation/README.md) |
 | 本地 NSFW 审核 | `picloom.nsfw-moderation` | [简体中文](plugins/nsfw-moderation/README.zh-CN.md) · [English](plugins/nsfw-moderation/README.md) |
 | 本地 NSFW 审核（增强版） | `picloom.nsfw-moderation-pro` | [简体中文](plugins/nsfw-moderation-pro/README.zh-CN.md) · [English](plugins/nsfw-moderation-pro/README.md) |
+| AI 视觉标签 | `picloom.ai-vision-tagger` | [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) · [English](plugins/ai-vision-tagger/README.md) |
 | Horizon 主题 | `picloom.horizon` | [使用与开发](themes/horizon/README.md) |
 
 ## 获取与安装

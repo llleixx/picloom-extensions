@@ -12,6 +12,7 @@ Optional official plugins and themes for [Picloom](https://github.com/llleixx/pi
 | Tencent Cloud Moderation | `picloom.tencent-moderation` | [English](plugins/tencent-moderation/README.md) · [简体中文](plugins/tencent-moderation/README.zh-CN.md) |
 | Local NSFW Moderation | `picloom.nsfw-moderation` | [English](plugins/nsfw-moderation/README.md) · [简体中文](plugins/nsfw-moderation/README.zh-CN.md) |
 | Local NSFW Moderation Pro | `picloom.nsfw-moderation-pro` | [English](plugins/nsfw-moderation-pro/README.md) · [简体中文](plugins/nsfw-moderation-pro/README.zh-CN.md) |
+| AI Vision Tagger | `picloom.ai-vision-tagger` | [English](plugins/ai-vision-tagger/README.md) · [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) |
 | Horizon theme | `picloom.horizon` | [Usage and development](themes/horizon/README.md) |
 
 ## Get and install

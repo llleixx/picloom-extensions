@@ -11,6 +11,17 @@
         "typescript": "6.0.3",
       },
     },
+    "plugins/ai-vision-tagger": {
+      "name": "@picloom-extensions/ai-vision-tagger",
+      "version": "1.0.0",
+      "devDependencies": {
+        "@picloom/plugin-sdk": "0.4.0",
+        "@picloom/plugin-tools": "0.2.1",
+        "@types/bun": "1.4.5",
+        "sharp": "0.35.6",
+        "typescript": "6.0.3",
+      },
+    },
     "plugins/nodeimage": {
       "name": "@picloom-extensions/nodeimage",
       "version": "0.0.0",
@@ -169,6 +180,8 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.160.0", "", {}, "sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA=="],
+
+    "@picloom-extensions/ai-vision-tagger": ["@picloom-extensions/ai-vision-tagger@workspace:plugins/ai-vision-tagger"],
 
     "@picloom-extensions/horizon": ["@picloom-extensions/horizon@workspace:themes/horizon"],
 
