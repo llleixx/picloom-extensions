@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   extensions,
   readSourceExtension,
+  readSourceIdentity,
   readZipEntryJson,
   type SourceExtension,
 } from "./workspaces";
@@ -323,7 +324,7 @@ async function tryGit(...args: string[]): Promise<string | null> {
 async function mapWorkspacesById(): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   for (const dir of extensions) {
-    const src = await readSourceExtension(dir);
+    const src = await readSourceIdentity(dir);
     map.set(src.id, dir);
   }
   return map;

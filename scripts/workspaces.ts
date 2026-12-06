@@ -118,9 +118,9 @@ export async function resolveInstalledSdk(extensionPath: string): Promise<string
   throw new Error(`SDK is not installed: ${extensionPath}`);
 }
 
-export async function readSourceExtension(
+export async function readSourceIdentity(
   extensionPath: string,
-): Promise<SourceExtension> {
+): Promise<Omit<SourceExtension, "sdk">> {
   const source = await Bun.file(`${extensionPath}/src/index.ts`).text();
   const defMatch = /define(?:Plugin|Theme)\s*\(\s*\{([\s\S]*)/m.exec(source);
   const body = defMatch ? defMatch[1]! : source;
@@ -128,12 +128,20 @@ export async function readSourceExtension(
   const version = /\bversion:\s*["']([^"']+)["']/.exec(body)?.[1];
   if (!id || !version)
     throw new Error(`Unable to read id/version from ${extensionPath}/src/index.ts`);
-  const sdk = await resolveInstalledSdk(extensionPath);
   return {
     path: extensionPath,
     id,
     version,
-    sdk,
     artifact: `${id}-${version}.zip`,
+  };
+}
+
+export async function readSourceExtension(
+  extensionPath: string,
+): Promise<SourceExtension> {
+  const identity = await readSourceIdentity(extensionPath);
+  return {
+    ...identity,
+    sdk: await resolveInstalledSdk(extensionPath),
   };
 }
