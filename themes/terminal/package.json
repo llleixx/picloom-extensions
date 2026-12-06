@@ -1,0 +1,25 @@
+{
+  "name": "@picloom-extensions/terminal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "scripts": {
+    "dev": "bun --bun picloom-theme dev",
+    "typecheck": "bun --bun vue-tsc --noEmit",
+    "build": "bun --bun picloom-theme build",
+    "preview": "bun --bun picloom-theme preview"
+  },
+  "devDependencies": {
+    "@picloom/theme-sdk": "0.3.1",
+    "@types/bun": "1.4.5",
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vue": "3.5.47",
+    "vue-tsc": "3.3.14",
+    "@picloom/theme-tools": "0.2.1"
+  }
+}

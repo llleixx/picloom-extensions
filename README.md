@@ -15,6 +15,8 @@ Optional official plugins and themes for [Picloom](https://github.com/llleixx/pi
 | AI Vision Tagger | `picloom.ai-vision-tagger` | [English](plugins/ai-vision-tagger/README.md) · [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) |
 | Privacy Guard | `picloom.privacy-guard` | [English](plugins/privacy-guard/README.md) · [简体中文](plugins/privacy-guard/README.zh-CN.md) |
 | Horizon theme | `picloom.horizon` | [Usage and development](themes/horizon/README.md) |
+| Studio theme | `picloom.studio` | [Usage and development](themes/studio/README.md) |
+| Terminal theme | `picloom.terminal` | [Usage and development](themes/terminal/README.md) |
 
 ## Get and install
 
@@ -35,6 +37,6 @@ bun run test
 
 Type checking and building are separate commands; builds do not repeat type checks. Plugin packages use the shared `@picloom/plugin-tools` CLI, and the root commands discover extensions from the workspace directories.
 
-Build one extension with `bun run build plugins/openlist` or `bun run build themes/horizon`. Root builds clean the aggregate `dist/` directory and write ZIPs, `SHA256SUMS`, and `packages.json`. Each extension also supports `bun run build` in its own directory. Horizon supports `bun run dev` and `bun run preview`.
+Build one extension with `bun run build plugins/openlist` or `bun run build themes/horizon`. Root builds clean the aggregate `dist/` directory and write ZIPs, `SHA256SUMS`, and `packages.json`. Each extension also supports `bun run build` in its own directory. Themes support `bun run dev` and `bun run preview`.
 
 Provider live tests are skipped by default. Enable OpenList with `OPENLIST_LIVE=1`, Telegram with `TELEGRAM_LIVE=1`, Tencent with `TENCENT_LIVE=1`, or NodeImage with `NODEIMAGE_TEST_KEY`, and provide the variables documented in each test. These tests contact real services and may create billable or retained objects.

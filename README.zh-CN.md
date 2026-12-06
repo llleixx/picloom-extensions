@@ -15,6 +15,8 @@
 | AI 视觉标签 | `picloom.ai-vision-tagger` | [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) · [English](plugins/ai-vision-tagger/README.md) |
 | 隐私守护 | `picloom.privacy-guard` | [简体中文](plugins/privacy-guard/README.zh-CN.md) · [English](plugins/privacy-guard/README.md) |
 | Horizon 主题 | `picloom.horizon` | [使用与开发](themes/horizon/README.md) |
+| Studio 主题 | `picloom.studio` | [使用与开发](themes/studio/README.md) |
+| Terminal 主题 | `picloom.terminal` | [使用与开发](themes/terminal/README.md) |
 
 ## 获取与安装
 
@@ -35,6 +37,6 @@ bun run test
 
 类型检查和构建分别执行，构建不再重复检查类型。插件统一调用 `@picloom/plugin-tools`，根命令从 workspace 目录发现扩展。
 
-单独构建：`bun run build plugins/openlist` 或 `bun run build themes/horizon`。根构建会清理汇总 `dist/`，生成 ZIP、`SHA256SUMS` 和包元数据。也可进入扩展目录运行 `bun run build`；Horizon 支持 `bun run dev` 和 `bun run preview`。
+单独构建：`bun run build plugins/openlist` 或 `bun run build themes/horizon`。根构建会清理汇总 `dist/`，生成 ZIP、`SHA256SUMS` 和包元数据。也可进入扩展目录运行 `bun run build`；主题支持 `bun run dev` 和 `bun run preview`。
 
 真实服务测试默认跳过。OpenList、Telegram、腾讯审核分别使用 `OPENLIST_LIVE=1`、`TELEGRAM_LIVE=1`、`TENCENT_LIVE=1` 开启；NodeImage 使用 `NODEIMAGE_TEST_KEY` 开启，其他变量见对应测试。测试会访问真实服务，可能产生留存对象或费用。
