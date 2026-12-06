@@ -105,8 +105,81 @@ export function parseGitLog(raw: string): CommitRecord[] {
   return commits;
 }
 
-function summarizePackageCommits(commits: CommitRecord[]): string[] {
-  const bullets: string[] = [];
+type ChangelogCategory =
+  | "Added"
+  | "Changed"
+  | "Deprecated"
+  | "Removed"
+  | "Fixed"
+  | "Security";
+
+const categoryOrder: ChangelogCategory[] = [
+  "Added",
+  "Changed",
+  "Deprecated",
+  "Removed",
+  "Fixed",
+  "Security",
+];
+
+const internalScopes = new Set([
+  "ci",
+  "test",
+  "tests",
+  "docs",
+  "release",
+  "dev",
+  "lint",
+  "build",
+]);
+
+function capitalizeSummary(text: string): string {
+  const trimmed = text.trim();
+  return /^[a-z](?![A-Z])/.test(trimmed)
+    ? `${trimmed[0]!.toUpperCase()}${trimmed.slice(1)}`
+    : trimmed;
+}
+
+function commitLink(repo: string, sha: string): string {
+  return `[${sha.slice(0, 7)}](https://github.com/${repo}/commit/${sha})`;
+}
+
+function classifyCommit(
+  type: string,
+  scope: string | undefined,
+  isBreaking: boolean,
+): ChangelogCategory | null {
+  if (type === "security" || (type === "fix" && scope === "security")) {
+    return "Security";
+  }
+  if (isBreaking) return "Changed";
+  if (scope && internalScopes.has(scope)) return null;
+  switch (type) {
+    case "feat":
+      return "Added";
+    case "perf":
+    case "style":
+      return "Changed";
+    case "deprecate":
+      return "Deprecated";
+    case "remove":
+      return "Removed";
+    case "fix":
+      return "Fixed";
+    default:
+      return null;
+  }
+}
+
+function summarizePackageCommits(
+  repo: string,
+  commits: CommitRecord[],
+): string[] {
+  const buckets = new Map<ChangelogCategory, string[]>(
+    categoryOrder.map((c) => [c, []]),
+  );
+  const breakingItems: string[] = [];
+
   for (const commit of [...commits].reverse()) {
     const match = commitHeaderPattern.exec(commit.subject);
     const bodyBreaking = /^BREAKING[ -]CHANGE:\s*(.+)$/m.exec(
@@ -114,49 +187,61 @@ function summarizePackageCommits(commits: CommitRecord[]): string[] {
     )?.[1];
     if (!match) {
       if (bodyBreaking) {
-        bullets.push(
-          `  - **Breaking:** ${commit.subject} — ${bodyBreaking.trim()} (\`${commit.sha.slice(0, 7)}\`)`,
+        breakingItems.push(
+          `  - **Changed (Breaking):** ${capitalizeSummary(commit.subject)} — ${bodyBreaking.trim()} (${commitLink(repo, commit.sha)})`,
         );
       }
       continue;
     }
-    const [, type, , bang, summary] = match;
+    const [, type = "", scope, bang, summary = ""] = match;
     const isBreaking = Boolean(bang || bodyBreaking);
-    if (
-      !isBreaking &&
-      type !== "feat" &&
-      type !== "fix" &&
-      type !== "perf" &&
-      type !== "style"
-    )
-      continue;
+    const category = classifyCommit(type, scope, isBreaking);
+    if (!category) continue;
     const note =
-      bodyBreaking && bodyBreaking.trim() !== summary!.trim()
+      bodyBreaking && bodyBreaking.trim() !== summary.trim()
         ? ` — ${bodyBreaking.trim()}`
         : "";
-    const prefix = isBreaking ? "**Breaking:** " : "";
-    bullets.push(
-      `  - ${prefix}${summary!.trim()}${note} (\`${commit.sha.slice(0, 7)}\`)`,
-    );
+    const label =
+      isBreaking && category === "Changed" ? "Changed (Breaking)" : category;
+    const line = `  - **${label}:** ${capitalizeSummary(summary)}${note} (${commitLink(repo, commit.sha)})`;
+    if (isBreaking && category === "Changed") {
+      breakingItems.push(line);
+    } else {
+      buckets.get(category)!.push(line);
+    }
   }
-  return bullets;
+  if (breakingItems.length) {
+    buckets.set("Changed", [...breakingItems, ...buckets.get("Changed")!]);
+  }
+  return categoryOrder.flatMap((c) => buckets.get(c)!);
 }
 
 export function formatExtensionReleaseNotes(input: {
   repo: string;
   tag: string;
+  commit?: string | null;
+  date?: string | null;
   packages: ReleasePackage[];
   previousTag?: string | null;
   previousPackages?: ReleasePackage[] | null;
   commitsById?: Record<string, CommitRecord[]>;
 }): string {
+  const tagLabel = input.previousTag
+    ? `[${input.tag}](https://github.com/${input.repo}/compare/${input.previousTag}...${input.tag})`
+    : `[${input.tag}](https://github.com/${input.repo}/releases/tag/${input.tag})`;
+  const dateSuffix = input.date ? ` - ${input.date}` : "";
+  const commitSuffix = input.commit
+    ? ` Commit: ${commitLink(input.repo, input.commit)}`
+    : "";
+
   const sections: string[] = [
-    "Maintained for the latest Picloom. CI runs independent type checks, unit tests and builds.",
+    `## ${tagLabel}${dateSuffix}`,
+    `Maintained for the latest Picloom.${commitSuffix}`,
   ];
 
   if (!input.previousPackages) {
     sections.push(
-      "### Packages\n\n" +
+      "### Added\n\n" +
         input.packages
           .map(
             (p) =>
@@ -166,27 +251,34 @@ export function formatExtensionReleaseNotes(input: {
     );
   } else {
     const prevById = new Map(input.previousPackages.map((p) => [p.id, p]));
-    const updated: string[] = [];
+    const added: string[] = [];
+    const changed: string[] = [];
     const unchanged: string[] = [];
 
     for (const pkg of input.packages) {
       const prev = prevById.get(pkg.id);
-      const changed =
-        !prev ||
+      if (!prev) {
+        const header = `- **${pkg.id}** \`${pkg.version}\` (API ${pkg.apiVersion}, SDK ${pkg.sdk})`;
+        const commitLines = summarizePackageCommits(
+          input.repo,
+          input.commitsById?.[pkg.id] ?? [],
+        );
+        added.push([header, ...commitLines].join("\n"));
+      } else if (
         prev.version !== pkg.version ||
         prev.apiVersion !== pkg.apiVersion ||
-        prev.sdk !== pkg.sdk;
-      if (changed) {
-        const versionTransition = !prev
-          ? `\`${pkg.version}\` (new)`
-          : prev.version !== pkg.version
+        prev.sdk !== pkg.sdk
+      ) {
+        const versionTransition =
+          prev.version !== pkg.version
             ? `\`${prev.version} → ${pkg.version}\``
             : `\`${pkg.version}\``;
         const header = `- **${pkg.id}** ${versionTransition} (API ${pkg.apiVersion}, SDK ${pkg.sdk})`;
         const commitLines = summarizePackageCommits(
+          input.repo,
           input.commitsById?.[pkg.id] ?? [],
         );
-        updated.push([header, ...commitLines].join("\n"));
+        changed.push([header, ...commitLines].join("\n"));
       } else {
         unchanged.push(
           `- \`${pkg.id}\` \`${pkg.version}\` (API ${pkg.apiVersion}, SDK ${pkg.sdk})`,
@@ -194,8 +286,11 @@ export function formatExtensionReleaseNotes(input: {
       }
     }
 
-    if (updated.length) {
-      sections.push(`### Updated\n\n${updated.join("\n")}`);
+    if (added.length) {
+      sections.push(`### Added\n\n${added.join("\n")}`);
+    }
+    if (changed.length) {
+      sections.push(`### Changed\n\n${changed.join("\n")}`);
     }
     if (unchanged.length) {
       sections.push(
@@ -207,11 +302,6 @@ export function formatExtensionReleaseNotes(input: {
   sections.push(
     "Provider live tests require separate credentials and are not run by CI.",
   );
-  if (input.previousTag) {
-    sections.push(
-      `**Full Changelog**: https://github.com/${input.repo}/compare/${input.previousTag}...${input.tag}`,
-    );
-  }
   return `${sections.join("\n\n")}\n`;
 }
 
@@ -391,7 +481,8 @@ async function main() {
   const runNumber = process.env.GITHUB_RUN_NUMBER;
   if (!runNumber || !/^[0-9]+$/.test(runNumber))
     throw Error("Missing GitHub Actions run number");
-  const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const isoDate = new Date().toISOString().slice(0, 10);
+  const date = isoDate.replaceAll("-", "");
   const tag = `extensions-${date}-${runNumber}`;
 
   const { repo, pages, previousTag, previousPackages } =
@@ -488,6 +579,8 @@ async function main() {
   const notes = formatExtensionReleaseNotes({
     repo,
     tag,
+    commit,
+    date: isoDate,
     packages,
     previousTag,
     previousPackages,

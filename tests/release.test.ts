@@ -81,22 +81,38 @@ describe("extension release notes", () => {
     const notes = formatExtensionReleaseNotes({
       repo: "llleixx/picloom-extensions",
       tag: "extensions-20261205-6",
-      packages: curr,
+      commit: "9999999999999999999999999999999999999999",
+      date: "2026-12-05",
+      packages: [
+        ...curr,
+        {
+          id: "picloom.studio",
+          version: "1.0.0",
+          apiVersion: 1,
+          sdk: "0.3.1",
+          artifact: "picloom.studio-1.0.0.zip",
+        },
+      ],
       previousTag: "extensions-20261024-4",
       previousPackages: prev,
       commitsById: { "picloom.horizon": parseGitLog(rawLog) },
     });
 
-    expect(notes).toContain("### Updated");
     expect(notes).toContain(
-      "- **picloom.horizon** `1.4.4 → 1.5.0` (API 1, SDK 0.3.0)\n  - add bottom toolbar (`aaaaaaa`)\n  - refine card spacing (`ccccccc`)",
+      "## [extensions-20261205-6](https://github.com/llleixx/picloom-extensions/compare/extensions-20261024-4...extensions-20261205-6) - 2026-12-05",
+    );
+    expect(notes).toContain(
+      "Commit: [9999999](https://github.com/llleixx/picloom-extensions/commit/9999999999999999999999999999999999999999)",
+    );
+    expect(notes).toContain(
+      "### Added\n\n- **picloom.studio** `1.0.0` (API 1, SDK 0.3.1)",
+    );
+    expect(notes).toContain(
+      "### Changed\n\n- **picloom.horizon** `1.4.4 → 1.5.0` (API 1, SDK 0.3.0)\n  - **Added:** Add bottom toolbar ([aaaaaaa](https://github.com/llleixx/picloom-extensions/commit/aaaaaaaaaaaaaaaa))\n  - **Changed:** Refine card spacing ([ccccccc](https://github.com/llleixx/picloom-extensions/commit/cccccccccccccccc))",
     );
     expect(notes).not.toContain("update readme");
     expect(notes).toContain(
       "### Unchanged (no reinstall needed)\n\n- `picloom.openlist` `1.0.0` (API 1, SDK 0.4.0)",
-    );
-    expect(notes).toContain(
-      "compare/extensions-20261024-4...extensions-20261205-6",
     );
   });
 
