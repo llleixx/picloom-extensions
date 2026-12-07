@@ -114,6 +114,9 @@ describe("extension release notes", () => {
     expect(notes).toContain(
       "### Unchanged (no reinstall needed)\n\n- `picloom.openlist` `1.0.0` (API 1, SDK 0.4.0)",
     );
+    expect(notes).toContain(
+      "**Full Changelog**: https://github.com/llleixx/picloom-extensions/compare/extensions-20261024-4...extensions-20261205-6",
+    );
   });
 
   test("reuses previous release artifacts only when id, version, sdk and checksum match", async () => {

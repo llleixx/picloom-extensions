@@ -302,6 +302,11 @@ export function formatExtensionReleaseNotes(input: {
   sections.push(
     "Provider live tests require separate credentials and are not run by CI.",
   );
+  if (input.previousTag) {
+    sections.push(
+      `**Full Changelog**: https://github.com/${input.repo}/compare/${input.previousTag}...${input.tag}`,
+    );
+  }
   return `${sections.join("\n\n")}\n`;
 }
 
