@@ -24,7 +24,7 @@ Install directly from the Marketplace tab in Picloom plugin or theme management 
 
 ## Development
 
-Follow the [contribution guide](CONTRIBUTING.md) when adding plugins or updating their documentation.
+Follow the [contribution guide](CONTRIBUTING.md) when adding plugins or updating their documentation. To list a third-party plugin or theme in the Marketplace, register your repository in [`community.json`](community.json) — see [Community extensions](CONTRIBUTING.md#community-extensions) and [Publishing to the Marketplace](https://llleixx.github.io/picloom/development/marketplace.html).
 
 Use Bun 1.4.5+. SDKs and tools use exact npm versions; no sibling tooling checkout is required. From the repository root:
 

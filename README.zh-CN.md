@@ -24,7 +24,7 @@
 
 ## 开发与验证
 
-新增插件或修改插件文档时，遵循[贡献指南](CONTRIBUTING.zh-CN.md)。
+新增插件或修改插件文档时，遵循[贡献指南](CONTRIBUTING.zh-CN.md)。如需将第三方插件或主题上架到市场，向 [`community.json`](community.json) 提交仓库登记 PR，详见[第三方扩展收录](CONTRIBUTING.zh-CN.md#第三方扩展收录)和[发布到扩展市场](https://llleixx.github.io/picloom/zh/development/marketplace.html)。
 
 使用 Bun 1.4.5+。SDK 和工具使用 npm 精确版本，无需相邻工具链仓库。在仓库根目录运行：
 
