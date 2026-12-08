@@ -12,9 +12,11 @@
     "typecheck": "bun scripts/check.ts && tsc --noEmit",
     "check": "bun run typecheck",
     "test": "bun test plugins tests",
-    "release:prepare": "bun scripts/release.ts"
+    "release:prepare": "bun scripts/release.ts",
+    "registry:build": "bun scripts/registry.ts"
   },
   "devDependencies": {
+    "@picloom/package-rules": "0.2.0",
     "@picloom/plugin-sdk": "0.4.0",
     "@types/bun": "1.4.5",
     "sharp": "0.35.6",

@@ -5,6 +5,7 @@
     "": {
       "name": "picloom-extensions",
       "devDependencies": {
+        "@picloom/package-rules": "0.2.0",
         "@picloom/plugin-sdk": "0.4.0",
         "@types/bun": "1.4.5",
         "sharp": "0.35.6",
@@ -247,6 +248,8 @@
     "@picloom-extensions/tencent-moderation": ["@picloom-extensions/tencent-moderation@workspace:plugins/tencent-moderation"],
 
     "@picloom-extensions/terminal": ["@picloom-extensions/terminal@workspace:themes/terminal"],
+
+    "@picloom/package-rules": ["@picloom/package-rules@0.2.0", "", {}, "sha512-XxHyw/0xhDI0ovD+e5TMk6eyBHRmCU7VTQKCSydyQRkZKSfp+pjGEJi4QQD/cV++OXG8L1FiAcNaf/9kw4ltQQ=="],
 
     "@picloom/plugin-sdk": ["@picloom/plugin-sdk@0.4.0", "", { "peerDependencies": { "sharp": "^0.35.6" }, "optionalPeers": ["sharp"] }, "sha512-qgMehYNAX9MkuAQYuRc34oLkfOseXqMk0AGPNt+fstdZJMPQOzxqGjrl9mR/cRPu9JNyweiKghjg0cds4Z+6VA=="],
 

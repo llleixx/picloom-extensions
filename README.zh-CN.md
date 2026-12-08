@@ -20,7 +20,7 @@
 
 ## 获取与安装
 
-准备扩展 ZIP，由 Owner 在 Picloom 的插件或主题管理中安装。插件需创建配置并接入上传配置；主题需配置后应用到网站。完整步骤见[安装插件](https://llleixx.github.io/picloom/zh/guide/plugins.html)和[使用主题](https://llleixx.github.io/picloom/zh/guide/themes.html)。可按下方命令从源码构建 ZIP。
+由 Owner 在 Picloom 插件或主题管理的「市场」中直接安装，或手动上传扩展 ZIP。插件需创建配置并接入上传配置；主题需配置后应用到网站。完整步骤见[安装插件](https://llleixx.github.io/picloom/zh/guide/plugins.html)和[使用主题](https://llleixx.github.io/picloom/zh/guide/themes.html)。可按下方命令从源码构建 ZIP。
 
 ## 开发与验证
 

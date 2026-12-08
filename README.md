@@ -20,7 +20,7 @@ Optional official plugins and themes for [Picloom](https://github.com/llleixx/pi
 
 ## Get and install
 
-Install an extension ZIP as Owner through Picloom plugin or theme management. Configure plugins and connect them to upload profiles; configure and apply themes to activate them. See [plugin installation](https://llleixx.github.io/picloom/guide/plugins.html) and [theme installation](https://llleixx.github.io/picloom/guide/themes.html). To build ZIPs from source, use the commands below.
+Install directly from the Marketplace tab in Picloom plugin or theme management as Owner, or upload an extension ZIP manually. Configure plugins and connect them to upload profiles; configure and apply themes to activate them. See [plugin installation](https://llleixx.github.io/picloom/guide/plugins.html) and [theme installation](https://llleixx.github.io/picloom/guide/themes.html). To build ZIPs from source, use the commands below.
 
 ## Development
 

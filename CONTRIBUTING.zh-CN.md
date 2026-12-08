@@ -26,3 +26,21 @@
 通用执行时机和累计处置规则链接主站[处理链说明](https://llleixx.github.io/picloom/zh/guide/pipelines.html)，不重复展开；插件特有的例外留在各自 README。
 
 新增插件时，同步根目录中英文 README 的扩展列表及主站插件列表、侧栏。修改行为或配置时，同步插件的两种语言。
+
+## 第三方扩展收录
+
+第三方插件与主题在各自 GitHub 仓库维护源码与发版，首次上架向 [`community.json`](community.json) 提交一次登记 PR：
+
+```json
+{
+  "id": "author.my-extension",
+  "type": "plugin",
+  "repo": "author/my-extension"
+}
+```
+
+- `id` 全局唯一，不得使用保留前缀 `picloom.` 或 `builtin.`。
+- `type` 为 `"plugin"` 或 `"theme"`，须与安装包内的 `plugin.json` 或 `theme.json` 一致。
+- `repo` 为发布正式 GitHub Release（附件含 `<id>-<version>.zip`）的 `owner/name` 仓库名。
+
+登记合并后，市场索引工作流会自动同步 `repo` 最新正式 Release。同一版本号一经收录即锁定 `sha256`，发布更新须递增 SemVer 版本号。

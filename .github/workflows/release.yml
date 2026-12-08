@@ -31,3 +31,10 @@ jobs:
       - run: bun scripts/release.ts
         env:
           GH_TOKEN: ${{ github.token }}
+  registry:
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/registry.yml

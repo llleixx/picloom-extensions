@@ -26,3 +26,21 @@ Plugin READMEs are the source for plugin-specific details. The main site maintai
 Link to the main site's [pipeline guide](https://llleixx.github.io/picloom/guide/pipelines.html) for shared timing and disposition rules instead of duplicating them. Keep plugin-specific exceptions in its README.
 
 When adding a plugin, update the extension lists in both root READMEs and the main site's plugin list and sidebar. When changing behavior or configuration, update both plugin languages.
+
+## Community extensions
+
+Third-party plugins and themes are maintained in their own GitHub repositories and registered once in [`community.json`](community.json):
+
+```json
+{
+  "id": "author.my-extension",
+  "type": "plugin",
+  "repo": "author/my-extension"
+}
+```
+
+- `id` must be unique and cannot use the reserved `picloom.` or `builtin.` prefixes.
+- `type` is `"plugin"` or `"theme"`, matching the archive's `plugin.json` or `theme.json`.
+- `repo` is the GitHub `owner/name` repository publishing non-prerelease GitHub Releases with `<id>-<version>.zip` assets.
+
+After the registration PR is merged, new releases in `repo` are picked up automatically by the registry workflow. Published version checksums are locked once indexed; bump the SemVer `version` for every update.
