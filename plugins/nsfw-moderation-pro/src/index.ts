@@ -3,7 +3,7 @@ import { createRuntime } from "./runtime";
 
 export default definePlugin({
   id: "picloom.nsfw-moderation-pro",
-  version: "1.0.0",
+  version: "1.0.1",
   kind: "processor",
   author: "Picloom",
   defaultLocale: "en-US",

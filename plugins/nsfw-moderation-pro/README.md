@@ -42,7 +42,7 @@ Each sampled frame sums probabilities at or above `minLevel` (`high` uses `high`
 
 Static images are reviewed once. Multi-frame images, such as GIF and animated WebP, are sampled evenly by frame index, including the first and last frames. Images with fewer frames than the limit are reviewed in full. For example, 21 frames with a limit of 5 selects frames 1, 6, 11, 16 and 21. Frame duration does not affect selection; unsampled frames are not reviewed. On a modern x86_64 CPU, the 448×448 EVA-02 model takes roughly 2.8 s per warm frame (~3.2 s on first run including model load, ~14 s for 5 sampled frames); lower `maxFrames` or raise `timeoutMs` on slower VPS cores.
 
-Format support depends on the host's Sharp decoder. Each frame is limited to 40 million pixels. Orientation is corrected, transparency flattened onto white, and frames letterboxed proportionally into 448×448 sRGB images for inference; stored originals remain unchanged. SVG review covers only the static image.
+Format support depends on the host's Sharp decoder, with per-frame decoding bounded by the site's `maxPixels` setting. Orientation is corrected, transparency flattened onto white, and frames letterboxed proportionally into 448×448 sRGB images for inference; stored originals remain unchanged. SVG review covers only the static image.
 
 The summary records the model, `minLevel`, `threshold`, peak cumulative risk score, maximum per-class scores (`neutral`, `low`, `medium`, `high`), whether the image matched, total frames and sampled frame count. Maxima may come from different frames; `neutral` is informational and does not trigger decisions.
 

@@ -143,13 +143,13 @@ export function createRuntime(
             signal.throwIfAborted();
             throw new PluginError(
               "INVALID_DATA",
-              "Image cannot be decoded within the NSFW pixel limit",
+              "Image cannot be decoded within the configured pixel limit",
             );
           }
         };
         const metadata = await decode(() => {
           const image = sharp(bytes, {
-            limitInputPixels: 40_000_000,
+            limitInputPixels: input.limits.maxPixels,
             pages: 1,
           });
           return withAbortSignal(image, signal, () => image.metadata());
@@ -184,7 +184,7 @@ export function createRuntime(
             const image = sharp(bytes, {
               page,
               pages: 1,
-              limitInputPixels: 40_000_000,
+              limitInputPixels: input.limits.maxPixels,
             })
               .rotate()
               .toColourspace("srgb")

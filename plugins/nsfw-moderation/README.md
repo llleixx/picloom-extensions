@@ -40,7 +40,7 @@ Any sampled frame whose `NSFW` probability reaches the threshold is a match. The
 
 Static images are reviewed once. Multi-frame images, such as GIF and animated WebP, are sampled evenly by frame index, including the first and last frames. Images with fewer frames than the limit are reviewed in full. For example, 21 frames with a limit of 5 selects frames 1, 6, 11, 16 and 21. Frame duration does not affect selection; unsampled frames are not reviewed. On a modern x86_64 CPU, a warm instance takes roughly 0.25 s per frame (~0.45 s on first run including model load, ~1.2 s for 5 sampled frames); shared VPS cores take longer.
 
-Format support depends on the host's Sharp decoder. Each frame is limited to 40 million pixels. Orientation is corrected, transparency flattened onto white, and frames letterboxed proportionally into 384×384 sRGB images for inference; stored originals remain unchanged. SVG review covers only the static image.
+Format support depends on the host's Sharp decoder, with per-frame decoding bounded by the site's `maxPixels` setting. Orientation is corrected, transparency flattened onto white, and frames letterboxed proportionally into 384×384 sRGB images for inference; stored originals remain unchanged. SVG review covers only the static image.
 
 The summary records the model, threshold, peak `NSFW` score, maximum per-class scores (`NSFW`, `SFW`), whether the image matched, total frames and sampled frame count. Maxima may come from different frames; `SFW` is informational and does not trigger decisions.
 

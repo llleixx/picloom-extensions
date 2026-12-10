@@ -164,6 +164,13 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
       context(),
     ),
   ).rejects.toMatchObject({ code: "INVALID_DATA", retryable: false });
+  const pixelBounded = await image();
+  await expect(
+    runtime.process(
+      { ...input(file(pixelBounded)), limits: { maxDimension: 20000, maxPixels: 799 } },
+      context(),
+    ),
+  ).rejects.toMatchObject({ code: "INVALID_DATA", retryable: false });
   const failure = new PluginError("NETWORK", "Test storage failure", {
     retryable: true,
   });
@@ -179,6 +186,14 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
     ),
   ).rejects.toBe(failure);
   expect(called).toBe(false);
+  expect(
+    (
+      await runtime.process(
+        { ...input(file(pixelBounded)), limits: { maxDimension: 20000, maxPixels: 800 } },
+        context(),
+      )
+    ).status,
+  ).toBe("pass");
   await runtime.dispose?.();
 });
 
