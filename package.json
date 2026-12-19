@@ -1,6 +1,9 @@
 {
   "name": "picloom-extensions",
   "private": true,
+  "engines": {
+    "bun": ">=1.5.0"
+  },
   "type": "module",
   "license": "MIT",
   "workspaces": [
@@ -18,7 +21,7 @@
   "devDependencies": {
     "@picloom/package-rules": "0.2.0",
     "@picloom/plugin-sdk": "0.4.0",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "sharp": "0.35.6",
     "typescript": "6.0.3"
   }

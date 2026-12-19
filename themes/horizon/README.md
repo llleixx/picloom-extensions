@@ -43,7 +43,7 @@ Missing translations fall back to the theme’s default language (`en-US`) or an
 
 ## Develop / 开发
 
-Use Bun 1.4.5+. From the extensions repository root / 使用 Bun 1.4.5+，在扩展仓库根目录执行：
+Use Bun 1.5.0+. From the extensions repository root / 使用 Bun 1.5.0+，在扩展仓库根目录执行：
 
 ```sh
 bun install --frozen-lockfile
