@@ -229,7 +229,6 @@ test("Tencent Cloud signs file submissions, maps decisions, stores safe summarie
 });
 
 test("Tencent URL mode submits only the public URL without reading or resolving the file", async () => {
-  const png = await image();
   let calls = 0;
   const fetcher = spyOn(globalThis, "fetch").mockImplementation((async (
     url: Parameters<typeof fetch>[0],

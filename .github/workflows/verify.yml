@@ -24,12 +24,14 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
+      - run: bun run fmt:check
+      - run: bun run lint
       - run: bun run typecheck
       - name: Detect reusable release packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/release.ts plan >> "$GITHUB_ENV"
-      - run: bun test plugins tests
+      - run: bun run test
       - run: bun scripts/build.ts --reuse-release
         env:
           GH_TOKEN: ${{ github.token }}

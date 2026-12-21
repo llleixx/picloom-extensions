@@ -4,14 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "bun run --bun tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "build": "bun --bun picloom-plugin build"
   },
   "devDependencies": {
     "@picloom/plugin-sdk": "0.4.0",
     "@types/bun": "1.5.0",
     "sharp": "0.35.6",
-    "typescript": "6.0.3",
     "@picloom/plugin-tools": "0.2.2"
   },
   "engines": {

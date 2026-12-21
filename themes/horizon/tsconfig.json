@@ -22,5 +22,13 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.vue"
+  ],
+  "contentMappers": [
+    {
+      "package": "vize",
+      "extensions": [
+        ".vue"
+      ]
+    }
   ]
 }

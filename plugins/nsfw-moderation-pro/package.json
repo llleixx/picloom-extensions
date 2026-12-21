@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "bun run --bun tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "build": "bun scripts/prepare-assets.ts && bun --bun picloom-plugin build",
     "test": "bun scripts/prepare-assets.ts && bun test tests"
   },
@@ -13,8 +13,7 @@
     "@picloom/plugin-tools": "0.2.2",
     "@types/bun": "1.5.0",
     "fflate": "0.8.3",
-    "sharp": "0.35.6",
-    "typescript": "6.0.3"
+    "sharp": "0.35.6"
   },
   "engines": {
     "bun": ">=1.5.0"

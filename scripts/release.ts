@@ -37,7 +37,7 @@ export type GitHubReleaseSummary = {
 };
 
 const commitHeaderPattern = /^([a-z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
-const sha256LinePattern = /^([a-f0-9]{64})  ([^\s/]+)$/;
+const sha256LinePattern = /^([a-f0-9]{64}) {2}([^\s/]+)$/;
 
 export function selectPreviousExtensionsRelease(
   releases: GitHubReleaseSummary[],

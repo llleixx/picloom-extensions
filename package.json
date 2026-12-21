@@ -12,17 +12,19 @@
   ],
   "scripts": {
     "build": "bun scripts/build.ts",
-    "typecheck": "bun scripts/check.ts && tsc --noEmit",
+    "typecheck": "bun scripts/check.ts && bun check --no-script",
     "check": "bun run typecheck",
-    "test": "bun test plugins tests",
+    "test": "bun test --parallel --no-orphans plugins tests",
     "release:prepare": "bun scripts/release.ts",
-    "registry:build": "bun scripts/registry.ts"
+    "registry:build": "bun scripts/registry.ts",
+    "lint": "bun lint --no-script --max-warnings=0 plugins themes scripts tests",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check"
   },
   "devDependencies": {
     "@picloom/package-rules": "0.2.0",
     "@picloom/plugin-sdk": "0.4.0",
     "@types/bun": "1.5.0",
-    "sharp": "0.35.6",
-    "typescript": "6.0.3"
+    "sharp": "0.35.6"
   }
 }
