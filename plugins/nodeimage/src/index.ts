@@ -26,7 +26,7 @@ function imageUrl(value: unknown): string {
 
 export const nodeImageStorage = definePlugin({
   id: "picloom.nodeimage",
-  version: "1.1.0",
+  version: "1.1.1",
   kind: "storage",
   author: "Picloom",
   defaultLocale: "en-US",

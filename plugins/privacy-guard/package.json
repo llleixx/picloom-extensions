@@ -1,6 +1,6 @@
 {
   "name": "@picloom-extensions/privacy-guard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@picloom/plugin-sdk": "0.4.0",
-    "@picloom/plugin-tools": "0.2.1",
+    "@picloom/plugin-tools": "0.2.2",
     "@types/bun": "1.5.0",
     "@types/qrcode": "1.5.6",
     "qrcode": "1.5.4",

@@ -144,7 +144,7 @@ async function mergeTags(existing: readonly OrganizationItem[], names: string[],
 
 export const aiVisionTagger = definePlugin({
   id: "picloom.ai-vision-tagger",
-  version: "1.0.0",
+  version: "1.0.1",
   kind: "processor",
   author: "Picloom",
   defaultLocale: "en-US",

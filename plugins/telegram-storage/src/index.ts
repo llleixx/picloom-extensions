@@ -38,7 +38,7 @@ function stored(locator: Locator): TelegramLocator {
 
 export const telegramStorage = definePlugin({
   id: "picloom.telegram-storage",
-  version: "1.1.0",
+  version: "1.1.1",
   kind: "storage",
   author: "Picloom",
   maxFileBytes: maxBytes,

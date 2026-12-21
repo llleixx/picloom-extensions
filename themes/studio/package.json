@@ -1,6 +1,6 @@
 {
   "name": "@picloom-extensions/studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -21,6 +21,6 @@
     "vue": "3.5.47",
     "vue-tsc": "3.3.14",
     "lucide-vue-next": "1.0.0",
-    "@picloom/theme-tools": "0.2.1"
+    "@picloom/theme-tools": "0.2.2"
   }
 }

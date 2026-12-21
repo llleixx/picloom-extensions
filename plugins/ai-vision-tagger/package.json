@@ -1,6 +1,6 @@
 {
   "name": "@picloom-extensions/ai-vision-tagger",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "@types/bun": "1.5.0",
     "sharp": "0.35.6",
     "typescript": "6.0.3",
-    "@picloom/plugin-tools": "0.2.1"
+    "@picloom/plugin-tools": "0.2.2"
   },
   "engines": {
     "bun": ">=1.5.0"

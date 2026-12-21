@@ -60,7 +60,7 @@ function isAllowedQrContent(content: string, allowedDomains: readonly string[]):
 
 export const privacyGuard = definePlugin({
   id: "picloom.privacy-guard",
-  version: "1.0.0",
+  version: "1.0.1",
   kind: "processor",
   author: "Picloom",
   defaultLocale: "en-US",

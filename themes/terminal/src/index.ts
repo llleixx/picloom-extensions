@@ -6,7 +6,7 @@ import "./style.css";
 
 export default defineTheme({
   id: "picloom.terminal",
-  version: "1.0.0",
+  version: "1.0.1",
   apiVersion: 1,
   author: "Picloom",
   defaultLocale: "en-US",

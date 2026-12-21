@@ -5,7 +5,7 @@ import "./style.css";
 
 export default defineTheme({
   id: "picloom.horizon",
-  version: "1.5.0",
+  version: "1.5.1",
   author: "Picloom",
   defaultLocale: "en-US",
   preview: "assets/cloud-sea.webp",

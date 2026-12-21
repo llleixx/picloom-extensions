@@ -21,6 +21,6 @@
     "vue": "3.5.47",
     "vue-tsc": "3.3.14",
     "lucide-vue-next": "1.0.0",
-    "@picloom/theme-tools": "0.2.0"
+    "@picloom/theme-tools": "0.2.2"
   }
 }

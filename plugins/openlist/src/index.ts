@@ -49,7 +49,7 @@ function error(code: string) {
 
 export const openListStorage = definePlugin({
   id: "picloom.openlist",
-  version: "1.1.0",
+  version: "1.1.1",
   kind: "storage",
   author: "Picloom",
   defaultLocale: "en-US",

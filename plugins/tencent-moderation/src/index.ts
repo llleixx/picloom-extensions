@@ -83,7 +83,7 @@ function apiError(code: string): PluginError {
 
 export const tencentModeration = definePlugin({
   id: "picloom.tencent-moderation",
-  version: "1.1.0",
+  version: "1.1.1",
   kind: "processor",
   author: "Picloom",
   defaultLocale: "en-US",
