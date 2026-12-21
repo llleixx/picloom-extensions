@@ -20,6 +20,7 @@
     "vue": "3.5.47",
     "lucide-vue-next": "1.0.0",
     "@picloom/theme-tools": "0.2.2",
-    "vize": "0.925.0"
+    "vize": "0.925.0",
+    "typescript": "6.0.3"
   }
 }
