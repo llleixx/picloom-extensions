@@ -13,10 +13,15 @@ const { state, t } = useTheme(context);
     <select
       :value="state.copy.format"
       @change="
-        context.links.setPreferences(($event.target as HTMLSelectElement).value, state.copy.auto)
+        context.links.setPreferences(
+          ($event.target as HTMLSelectElement).value,
+          state.copy.auto,
+        )
       "
     >
-      <option v-for="format in state.copy.formats" :key="format">{{ format }}</option>
+      <option v-for="format in state.copy.formats" :key="format">
+        {{ format }}
+      </option>
     </select>
   </label>
   <label class="st-check">
@@ -24,7 +29,10 @@ const { state, t } = useTheme(context);
       type="checkbox"
       :checked="state.copy.auto"
       @change="
-        context.links.setPreferences(state.copy.format, ($event.target as HTMLInputElement).checked)
+        context.links.setPreferences(
+          state.copy.format,
+          ($event.target as HTMLInputElement).checked,
+        )
       "
     />
     {{ t("autoCopy") }}

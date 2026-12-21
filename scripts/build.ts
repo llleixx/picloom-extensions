@@ -81,8 +81,14 @@ for (const path of selected) {
 }
 
 if (reuseRelease) {
-  await Bun.write("dist/release-plan.json", JSON.stringify(plan, null, 2) + "\n");
+  await Bun.write(
+    "dist/release-plan.json",
+    JSON.stringify(plan, null, 2) + "\n",
+  );
 } else {
   await Bun.write("dist/SHA256SUMS", sums.join("\n") + "\n");
-  await Bun.write("dist/packages.json", JSON.stringify(packages, null, 2) + "\n");
+  await Bun.write(
+    "dist/packages.json",
+    JSON.stringify(packages, null, 2) + "\n",
+  );
 }

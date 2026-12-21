@@ -24,11 +24,11 @@ Create a bot, add it to the target chat and allow document sending. Set its toke
 
 Fields marked immutable cannot change after creation.
 
-| Field       | Meaning                          | Required | Default | Constraints                |
-| ----------- | -------------------------------- | -------- | ------- | -------------------------- |
-| `botToken`  | Bot token                        | Yes      | —       | secret                     |
-| `chatId`    | Numeric chat ID (may be negative) | Yes      | —       | immutable                  |
-| `timeoutMs` | Timeout (ms)                     | Yes      | `30000` | advanced; ≥ 100; ≤ 120000  |
+| Field       | Meaning                           | Required | Default | Constraints               |
+| ----------- | --------------------------------- | -------- | ------- | ------------------------- |
+| `botToken`  | Bot token                         | Yes      | —       | secret                    |
+| `chatId`    | Numeric chat ID (may be negative) | Yes      | —       | immutable                 |
+| `timeoutMs` | Timeout (ms)                      | Yes      | `30000` | advanced; ≥ 100; ≤ 120000 |
 
 ## Behavior and limitations
 

@@ -274,11 +274,9 @@ export const telegramStorage = definePlugin({
           );
           if (!response.ok || !response.body) {
             await response.body?.cancel();
-            throw new PluginError(
-              "NETWORK",
-              "Telegram download failed",
-              { retryable: response.status === 429 || response.status >= 500 },
-            );
+            throw new PluginError("NETWORK", "Telegram download failed", {
+              retryable: response.status === 429 || response.status >= 500,
+            });
           }
           const reader = response.body.getReader();
           const stream = new ReadableStream<Uint8Array>({

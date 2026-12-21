@@ -22,7 +22,11 @@ export interface MiniPaintWindow extends Window {
     fillCanvasBackground(ctx: CanvasRenderingContext2D, color: string): void;
   };
   Layers: {
-    convert_layers_to_canvas(ctx: CanvasRenderingContext2D, layer: null, preview: false): void;
+    convert_layers_to_canvas(
+      ctx: CanvasRenderingContext2D,
+      layer: null,
+      preview: false,
+    ): void;
     convert_layer_to_canvas(): HTMLCanvasElement;
   };
 }
@@ -44,7 +48,11 @@ export function dataUrl(blob: Blob) {
   });
 }
 
-export async function exportFile(win: MiniPaintWindow, format: ExportFormat, scope: ExportScope) {
+export async function exportFile(
+  win: MiniPaintWindow,
+  format: ExportFormat,
+  scope: ExportScope,
+) {
   let canvas = document.createElement("canvas");
   let name = win.FileOpen.SAVE_NAME || "Studio";
   if (scope === "activeLayer") {

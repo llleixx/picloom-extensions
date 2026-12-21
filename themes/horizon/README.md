@@ -20,14 +20,14 @@ Upload from the translucent card on the right by clicking, pasting, or dropping 
 
 ## Configuration / 配置
 
-| Field / 字段 | Behavior / 行为 |
-| --- | --- |
-| Home heading / 首页标题 | Independent Chinese and English text / 独立的中英文宣传标题 |
-| Home description / 首页说明 | Reads the current language’s site description from site settings / 使用站点设置中当前语言的站点简介 |
-| Login heading and description / 登录标题与说明 | Independent localized theme fields / 独立的多语言主题配置 |
-| Rotation / 自动轮换 | On by default, every 6 seconds; configurable from 5–60 seconds / 默认开启，每 6 秒轮换，可设为 5–60 秒 |
-| Shade / 遮罩浓度 | Additional dark overlay for readability; `0.08` by default, configurable from `0–0.6` / 调整背景上的深色遮罩；默认 `0.08`，范围 `0–0.6` |
-| Backgrounds / 背景列表 | Add, remove and reorder scenes; each has an image address, optional localized name and accent palette / 可增删、排序；每项包含图片地址、可选双语名称和配色 |
+| Field / 字段                                   | Behavior / 行为                                                                                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home heading / 首页标题                        | Independent Chinese and English text / 独立的中英文宣传标题                                                                                                |
+| Home description / 首页说明                    | Reads the current language’s site description from site settings / 使用站点设置中当前语言的站点简介                                                        |
+| Login heading and description / 登录标题与说明 | Independent localized theme fields / 独立的多语言主题配置                                                                                                  |
+| Rotation / 自动轮换                            | On by default, every 6 seconds; configurable from 5–60 seconds / 默认开启，每 6 秒轮换，可设为 5–60 秒                                                     |
+| Shade / 遮罩浓度                               | Additional dark overlay for readability; `0.08` by default, configurable from `0–0.6` / 调整背景上的深色遮罩；默认 `0.08`，范围 `0–0.6`                    |
+| Backgrounds / 背景列表                         | Add, remove and reorder scenes; each has an image address, optional localized name and accent palette / 可增删、排序；每项包含图片地址、可选双语名称和配色 |
 
 The default list contains four local illustrations and needs no image service. Background addresses accept package asset paths or HTTP(S) URLs. Empty names use numbered labels. Failed images are skipped; an empty list or all failed images shows a gradient. Slideshow controls appear only with at least two loaded images. Rotation pauses when the document is hidden, and reduced-motion preference disables initial autoplay and transitions.
 

@@ -9,26 +9,14 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "types": [
-      "bun",
-      "vite/client"
-    ]
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["bun", "vite/client"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.vue"
-  ],
+  "include": ["src/**/*.ts", "src/**/*.vue"],
   "contentMappers": [
     {
       "package": "vize",
-      "extensions": [
-        ".vue"
-      ]
+      "extensions": [".vue"]
     }
   ]
 }

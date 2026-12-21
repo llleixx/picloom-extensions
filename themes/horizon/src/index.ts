@@ -69,7 +69,8 @@ export default defineTheme({
         default: {
           "en-US":
             "Your moments, quietly waiting.\nSign in to pick up where you left off.",
-          "zh-CN": "那些值得珍藏的瞬间，正在等你。\n登录，继续记录属于你的世界。",
+          "zh-CN":
+            "那些值得珍藏的瞬间，正在等你。\n登录，继续记录属于你的世界。",
         },
         "x-ui": {
           labelKey: "settings.loginDescription.title",

@@ -22,11 +22,11 @@ Upload a photo with GPS EXIF through that profile and download the result. A met
 
 ## Configuration
 
-| Field | Meaning | Required | Default | Constraints |
-| --- | --- | --- | --- | --- |
-| `exifAction` | How to handle EXIF metadata | Yes | `"strip"` | `strip`, `reject`, or `off` |
-| `blockQrCode` | Reject decoded QR codes unless their URL is allowed | Yes | `true` | Boolean |
-| `allowedQrDomains` | Hostnames allowed in QR links | Yes | `[]` | Unique hostnames with an optional leading `*.`. Omit schemes, credentials, ports, paths, queries, and spaces. Shown when QR blocking is enabled. |
+| Field              | Meaning                                             | Required | Default   | Constraints                                                                                                                                      |
+| ------------------ | --------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `exifAction`       | How to handle EXIF metadata                         | Yes      | `"strip"` | `strip`, `reject`, or `off`                                                                                                                      |
+| `blockQrCode`      | Reject decoded QR codes unless their URL is allowed | Yes      | `true`    | Boolean                                                                                                                                          |
+| `allowedQrDomains` | Hostnames allowed in QR links                       | Yes      | `[]`      | Unique hostnames with an optional leading `*.`. Omit schemes, credentials, ports, paths, queries, and spaces. Shown when QR blocking is enabled. |
 
 ## Behavior and limitations
 

@@ -84,7 +84,9 @@ describe("registry and community registrations", () => {
   test("checked-in community.json satisfies validation rules", async () => {
     const officialIds = await collectOfficialSourceIds();
     const raw = JSON.parse(await readFile("community.json", "utf8"));
-    expect(() => validateCommunityRegistrations(raw, officialIds)).not.toThrow();
+    expect(() =>
+      validateCommunityRegistrations(raw, officialIds),
+    ).not.toThrow();
   });
 
   test("rejects reserved namespaces, duplicates, and unsupported fields in community.json", () => {
@@ -268,9 +270,7 @@ describe("registry and community registrations", () => {
         checksums: new Map([["picloom.demo-storage-1.0.0.zip", officialHash]]),
         downloadAsset: async () => officialZip,
       }),
-      community: [
-        { id: "acme.tagger", type: "plugin", repo: "acme/tagger" },
-      ],
+      community: [{ id: "acme.tagger", type: "plugin", repo: "acme/tagger" }],
       loadCommunityLatestRelease: async () => ({
         tag_name: "v1.0.0",
         draft: false,
@@ -299,9 +299,7 @@ describe("registry and community registrations", () => {
       pagesBaseUrl: "https://llleixx.github.io/picloom-extensions",
       previousCatalog: first.catalog as RegistryCatalog,
       loadOfficialRelease: async () => null,
-      community: [
-        { id: "acme.tagger", type: "plugin", repo: "acme/tagger" },
-      ],
+      community: [{ id: "acme.tagger", type: "plugin", repo: "acme/tagger" }],
       loadCommunityLatestRelease: async () => ({
         tag_name: "v1.0.0",
         draft: false,
@@ -330,9 +328,7 @@ describe("registry and community registrations", () => {
       previousCatalog: first.catalog as RegistryCatalog,
       warn: (e) => warnings.push(e),
       loadOfficialRelease: async () => null,
-      community: [
-        { id: "acme.tagger", type: "plugin", repo: "acme/tagger" },
-      ],
+      community: [{ id: "acme.tagger", type: "plugin", repo: "acme/tagger" }],
       loadCommunityLatestRelease: async () => ({
         tag_name: "v1.1.0",
         draft: false,

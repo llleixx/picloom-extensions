@@ -9,7 +9,8 @@ const MINIPAINT_URL =
   process.env.PICLOOM_MINIPAINT_URL ||
   "https://codeload.github.com/viliusle/miniPaint/tar.gz/refs/tags/v4.15.0";
 const MINIPAINT_BYTES = 4_635_251;
-const MINIPAINT_SHA256 = "a2fb87d04a478914e3c9dbf3b95395b72b74a3de6432c5db2259c6e2e41904c8";
+const MINIPAINT_SHA256 =
+  "a2fb87d04a478914e3c9dbf3b95395b72b74a3de6432c5db2259c6e2e41904c8";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const destination = join(root, "public", "assets", "minipaint");
@@ -35,10 +36,13 @@ async function loadArchive() {
   const temp = `${cachedArchive}.${process.pid}.tmp`;
   try {
     const response = await fetch(MINIPAINT_URL);
-    if (!response.ok) throw new Error(`miniPaint download failed (${response.status})`);
+    if (!response.ok)
+      throw new Error(`miniPaint download failed (${response.status})`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!verified(bytes))
-      throw new Error(`miniPaint checksum mismatch (expected ${MINIPAINT_SHA256})`);
+      throw new Error(
+        `miniPaint checksum mismatch (expected ${MINIPAINT_SHA256})`,
+      );
     await Bun.write(temp, bytes);
     await rename(temp, cachedArchive);
     return bytes;
@@ -52,18 +56,20 @@ export async function prepareAssets() {
   const prefix = `miniPaint-${MINIPAINT_TAG.slice(1)}/`;
   const worker = "src/js/libs/gifjs/gif.worker.js";
   const licenses = ["MIT-LICENSE.txt", "dist/bundle.js.LICENSE.txt"];
-  const files = await archive.files([
-    "index.html",
-    "dist/bundle.js",
-    "images/icons/**",
-    "images/logo.svg",
-    "images/logo-colors.png",
-    "images/favicon.png",
-    "images/favicon.svg",
-    "images/test-collection.json",
-    worker,
-    ...licenses,
-  ].map((path) => prefix + path));
+  const files = await archive.files(
+    [
+      "index.html",
+      "dist/bundle.js",
+      "images/icons/**",
+      "images/logo.svg",
+      "images/logo-colors.png",
+      "images/favicon.png",
+      "images/favicon.svg",
+      "images/test-collection.json",
+      worker,
+      ...licenses,
+    ].map((path) => prefix + path),
+  );
   await rm(destination, { recursive: true, force: true });
   for (const [name, file] of files) {
     const path = name.slice(prefix.length);
@@ -76,10 +82,16 @@ export async function prepareAssets() {
         '<script>window.addEventListener("beforeunload",function(e){e.stopImmediatePropagation()},true);</script>',
       ].join("\n\t");
       contents = (await file.text())
-        .replace(/^\s*<meta (?:itemprop=|name="twitter:|property="og:)[^>]*>/gm, "")
+        .replace(
+          /^\s*<meta (?:itemprop=|name="twitter:|property="og:)[^>]*>/gm,
+          "",
+        )
         .replace(bundle, hostPatch + "\n\t" + bundle);
     } else if (path.endsWith(".js")) {
-      contents = (await file.text()).replace(/\/\/[#@]\s*sourceMappingURL=.*$/gm, "");
+      contents = (await file.text()).replace(
+        /\/\/[#@]\s*sourceMappingURL=.*$/gm,
+        "",
+      );
     }
     await Bun.write(join(destination, path), contents);
   }
@@ -89,10 +101,16 @@ export async function prepareAssets() {
     `miniPaint bundled notices\n\n${await files.get(prefix + licenses[1])!.text()}`,
   ];
   for (const pkg of ["vue", "lucide-vue-next"]) {
-    const license = new URL("LICENSE", import.meta.resolve(pkg + "/package.json"));
+    const license = new URL(
+      "LICENSE",
+      import.meta.resolve(pkg + "/package.json"),
+    );
     notices.push(pkg + "\n\n" + (await readFile(license, "utf8")));
   }
-  await Bun.write(join(root, "LICENSE"), notices.map((text) => text.trim()).join("\n\n") + "\n");
+  await Bun.write(
+    join(root, "LICENSE"),
+    notices.map((text) => text.trim()).join("\n\n") + "\n",
+  );
 }
 
 if (import.meta.main) await prepareAssets();

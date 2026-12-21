@@ -39,30 +39,41 @@ const bannerCols = computed(() => banner.value?.indexOf("\n") ?? 54);
       :style="{ '--cols': bannerCols }"
       role="img"
       :aria-label="title"
-      >{{ banner }}</pre
-    >
+      >{{ banner }}</pre>
     <h1 v-else class="banner-title">{{ title }}</h1>
-    <p v-if="state.site.description" class="description">{{ state.site.description }}</p>
+    <p v-if="state.site.description" class="description">
+      {{ state.site.description }}
+    </p>
     <div class="diagnostics">
-      <div class="box-edge" aria-hidden="true">╭── <b>session.env</b> <i />╮</div>
+      <div class="box-edge" aria-hidden="true">
+        ╭── <b>session.env</b> <i />╮
+      </div>
       <dl>
         <dt>USER</dt>
         <dd>{{ state.user?.name || "guest" }}</dd>
         <dt>PROFILE</dt>
         <dd>{{ profile?.name || "—" }}</dd>
         <dt>QUOTA</dt>
-        <dd>{{ profile ? "≤ " + formatBytes(profile.maxUploadBytes) : "—" }}</dd>
+        <dd>
+          {{ profile ? "≤ " + formatBytes(profile.maxUploadBytes) : "—" }}
+        </dd>
         <dt>MIME</dt>
         <dd>{{ profile?.allowedMimeTypes.join(", ") || "—" }}</dd>
         <dt>FORMAT</dt>
         <dd>
-          {{ state.copy.format }} <small>· auto:{{ state.copy.auto ? "on" : "off" }}</small>
+          {{ state.copy.format }}
+          <small>· auto:{{ state.copy.auto ? "on" : "off" }}</small>
         </dd>
       </dl>
       <div class="box-edge" aria-hidden="true">╰<i />╯</div>
     </div>
     <div class="quick-actions">
-      <button type="button" v-for="cmd in quickCommands" :key="cmd" @click="$emit('run', '/' + cmd)">
+      <button
+        type="button"
+        v-for="cmd in quickCommands"
+        :key="cmd"
+        @click="$emit('run', '/' + cmd)"
+      >
         <b>/{{ cmd }}</b
         ><span>{{ description(cmd, state.locale) }}</span>
       </button>

@@ -10,12 +10,12 @@ Each plugin maintains `README.md` in English and `README.zh-CN.md` in Chinese. K
 
 Start with the plugin name, language links, a short description, and its ID, kind, and stages (for processors). Use these sections in order:
 
-| Section | Content |
-| --- | --- |
-| Get started | Link to the main site's installation guide; describe the configuration entry, how to connect it to an upload profile, and how to verify the result. |
-| Configuration | Use the columns **Field, Meaning, Required, Default, Constraints**. Include units and applicable ranges, secret, immutable or advanced settings. |
-| Behavior and limitations | Explain supported operations, results, failures and retry behavior, and limits that affect user choices. |
-| Development (optional) | Include only plugin-specific build or verification steps; link to the root README for shared commands. |
+| Section                  | Content                                                                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get started              | Link to the main site's installation guide; describe the configuration entry, how to connect it to an upload profile, and how to verify the result. |
+| Configuration            | Use the columns **Field, Meaning, Required, Default, Constraints**. Include units and applicable ranges, secret, immutable or advanced settings.    |
+| Behavior and limitations | Explain supported operations, results, failures and retry behavior, and limits that affect user choices.                                            |
+| Development (optional)   | Include only plugin-specific build or verification steps; link to the root README for shared commands.                                              |
 
 Include a usable JSON configuration example in Get started. Use placeholders for credentials; plugins without configuration fields may omit the example. Keep prose concise; omit SDK internals, release procedures and temporary release status. Theme documentation need not follow this structure.
 

@@ -99,40 +99,46 @@ const reusedInCi = (process.env.PICLOOM_REUSED_EXTENSIONS ?? "")
 test.skipIf(reusedInCi)(
   "real bundled WASM model runs repeatedly without network while the main thread responds",
   async () => {
-  await prepareAssets();
-  const bundled = await Bun.build({
-    entrypoints: [join(root, "src", "workers", "classifier.ts")],
-    target: "bun",
-    format: "esm",
-  });
-  expect(bundled.success).toBe(true);
-  const source = await bundled.outputs[0]!.text();
-  const factory = createInlineWorkerFactory(
-    `globalThis.fetch=()=>{throw new Error("Network disabled by test")};\n${source}`,
-  );
-  const classifier = new WorkerClassifier(factory.create, dummyAssets);
-  let ticks = 0;
-  const timer = setInterval(() => ticks++, 10);
-  try {
-    const first = await classifier.classify(pixels, AbortSignal.timeout(30000));
-    expect(Object.keys(first).sort()).toEqual([
-      "high",
-      "low",
-      "medium",
-      "neutral",
-    ]);
-    expect(
-      first.neutral + first.low + first.medium + first.high,
-    ).toBeCloseTo(1, 5);
-    expect(first.neutral).toBeGreaterThan(0.9);
-    const before = ticks;
-    expect(
-      await classifier.classify(pixels, AbortSignal.timeout(30000)),
-    ).toEqual(first);
-    expect(ticks).toBeGreaterThan(before + 5);
-  } finally {
-    clearInterval(timer);
-    classifier.dispose();
-    factory.cleanup();
-  }
-}, 45000);
+    await prepareAssets();
+    const bundled = await Bun.build({
+      entrypoints: [join(root, "src", "workers", "classifier.ts")],
+      target: "bun",
+      format: "esm",
+    });
+    expect(bundled.success).toBe(true);
+    const source = await bundled.outputs[0]!.text();
+    const factory = createInlineWorkerFactory(
+      `globalThis.fetch=()=>{throw new Error("Network disabled by test")};\n${source}`,
+    );
+    const classifier = new WorkerClassifier(factory.create, dummyAssets);
+    let ticks = 0;
+    const timer = setInterval(() => ticks++, 10);
+    try {
+      const first = await classifier.classify(
+        pixels,
+        AbortSignal.timeout(30000),
+      );
+      expect(Object.keys(first).sort()).toEqual([
+        "high",
+        "low",
+        "medium",
+        "neutral",
+      ]);
+      expect(first.neutral + first.low + first.medium + first.high).toBeCloseTo(
+        1,
+        5,
+      );
+      expect(first.neutral).toBeGreaterThan(0.9);
+      const before = ticks;
+      expect(
+        await classifier.classify(pixels, AbortSignal.timeout(30000)),
+      ).toEqual(first);
+      expect(ticks).toBeGreaterThan(before + 5);
+    } finally {
+      clearInterval(timer);
+      classifier.dispose();
+      factory.cleanup();
+    }
+  },
+  45000,
+);

@@ -1,10 +1,6 @@
 import { test, expect } from "bun:test";
 import { createMemoryFile } from "@picloom/plugin-sdk/testing";
-import {
-  PluginError,
-  type Config,
-  type FileInput,
-} from "@picloom/plugin-sdk";
+import { PluginError, type Config, type FileInput } from "@picloom/plugin-sdk";
 import { services as makeServices } from "../../../tests/services";
 import { openListStorage } from "../src/index";
 

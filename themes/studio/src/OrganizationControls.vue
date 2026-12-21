@@ -16,7 +16,10 @@ const { state, t } = useTheme(context);
         <component :is="kind === 'tags' ? Tag : Folder" :size="15" />
         {{ t(`organization.${kind}`) }}
         <span class="st-count">{{
-          (kind === "tags" ? state.organization.tagIds : state.organization.collectionIds).length
+          (kind === "tags"
+            ? state.organization.tagIds
+            : state.organization.collectionIds
+          ).length
         }}</span>
       </summary>
       <OrganizationPicker :context="context" :kind="kind" />

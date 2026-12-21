@@ -33,7 +33,12 @@ async function jpegPreview(
   try {
     const image = sharp(bytes, { limitInputPixels: maxPixels, pages: 1 })
       .rotate()
-      .resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+      .resize({
+        width: 1024,
+        height: 1024,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
       .flatten({ background: "#ffffff" })
       .jpeg({ quality: 80 });
     return await withAbortSignal(image, signal, () => image.toBuffer());
@@ -47,21 +52,37 @@ async function jpegPreview(
 
 function httpError(status: number) {
   if (status === 401 || status === 403)
-    return new PluginError("ACCESS_DENIED", "Vision endpoint denied access", { retryable: false });
+    return new PluginError("ACCESS_DENIED", "Vision endpoint denied access", {
+      retryable: false,
+    });
   if (status === 429)
-    return new PluginError("RATE_LIMITED", "Vision endpoint rate limit exceeded", { retryable: true });
+    return new PluginError(
+      "RATE_LIMITED",
+      "Vision endpoint rate limit exceeded",
+      { retryable: true },
+    );
   if (status >= 500)
-    return new PluginError("SERVICE", "Vision service failed", { retryable: true });
-  return new PluginError("INVALID_INPUT", "Vision endpoint rejected the request", { retryable: false });
+    return new PluginError("SERVICE", "Vision service failed", {
+      retryable: true,
+    });
+  return new PluginError(
+    "INVALID_INPUT",
+    "Vision endpoint rejected the request",
+    { retryable: false },
+  );
 }
 
 function invalidResponse() {
-  return new PluginError("INVALID_DATA", "Invalid vision model response", { retryable: false });
+  return new PluginError("INVALID_DATA", "Invalid vision model response", {
+    retryable: false,
+  });
 }
 
 function displayLanguage(language: string) {
   try {
-    const label = new Intl.DisplayNames(["en"], { type: "language" }).of(language);
+    const label = new Intl.DisplayNames(["en"], { type: "language" }).of(
+      language,
+    );
     return label && label !== language ? `${label} (${language})` : language;
   } catch (error) {
     if (error instanceof RangeError) return language;
@@ -72,7 +93,8 @@ function displayLanguage(language: string) {
 function parseTagObject(text: string) {
   try {
     const result = JSON.parse(text);
-    if (Array.isArray(result?.tags)) return result as { tags: unknown[]; collection?: unknown };
+    if (Array.isArray(result?.tags))
+      return result as { tags: unknown[]; collection?: unknown };
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
   }
@@ -80,7 +102,9 @@ function parseTagObject(text: string) {
 
 function extractTagObject(content: unknown) {
   if (Array.isArray(content)) {
-    content = content.map(part => typeof part?.text === "string" ? part.text : "").join("");
+    content = content
+      .map((part) => (typeof part?.text === "string" ? part.text : ""))
+      .join("");
   }
   if (typeof content !== "string") throw invalidResponse();
   const text = content.trim();
@@ -106,12 +130,23 @@ function extractTagObject(content: unknown) {
   throw invalidResponse();
 }
 
-function parseSuggestions(body: string, maxTags: number, candidateCollections: OrganizationItem[]) {
-  const result = extractTagObject(JSON.parse(body)?.choices?.[0]?.message?.content);
+function parseSuggestions(
+  body: string,
+  maxTags: number,
+  candidateCollections: OrganizationItem[],
+) {
+  const result = extractTagObject(
+    JSON.parse(body)?.choices?.[0]?.message?.content,
+  );
   const tags = new Map<string, string>();
   for (const item of result.tags) {
     if (typeof item !== "string") continue;
-    const name = item.replace(/\p{Cc}/gu, "").trim().replace(/^#+/, "").trim().normalize("NFC");
+    const name = item
+      .replace(/\p{Cc}/gu, "")
+      .trim()
+      .replace(/^#+/, "")
+      .trim()
+      .normalize("NFC");
     if (!name || [...name].length > 24) continue;
     const key = name.toLowerCase();
     if (!tags.has(key)) tags.set(key, name);
@@ -119,16 +154,26 @@ function parseSuggestions(body: string, maxTags: number, candidateCollections: O
   }
   let collection: OrganizationItem | undefined;
   if (candidateCollections.length && typeof result.collection === "string") {
-    const key = result.collection.replace(/\p{Cc}/gu, "").trim().normalize("NFC").toLowerCase();
-    collection = candidateCollections.find(item => item.name.normalize("NFC").toLowerCase() === key);
+    const key = result.collection
+      .replace(/\p{Cc}/gu, "")
+      .trim()
+      .normalize("NFC")
+      .toLowerCase();
+    collection = candidateCollections.find(
+      (item) => item.name.normalize("NFC").toLowerCase() === key,
+    );
   }
   return { tags: [...tags.values()], collection };
 }
 
 const organizationLimit = 100;
 
-async function mergeTags(existing: readonly OrganizationItem[], names: string[], ctx: PostSaveContext) {
-  const ids = new Set(existing.map(item => item.id));
+async function mergeTags(
+  existing: readonly OrganizationItem[],
+  names: string[],
+  ctx: PostSaveContext,
+) {
+  const ids = new Set(existing.map((item) => item.id));
   const resolved: string[] = [];
   for (const name of names) {
     if (ids.size >= organizationLimit) break;
@@ -137,8 +182,10 @@ async function mergeTags(existing: readonly OrganizationItem[], names: string[],
     resolved.push(name);
   }
   const merged = [...ids].slice(0, organizationLimit);
-  const changed = resolved.length > 0 &&
-    (merged.length !== existing.length || merged.some((id, index) => id !== existing[index]?.id));
+  const changed =
+    resolved.length > 0 &&
+    (merged.length !== existing.length ||
+      merged.some((id, index) => id !== existing[index]?.id));
   return { ids: changed ? merged : undefined, resolved };
 }
 
@@ -151,15 +198,18 @@ export const aiVisionTagger = definePlugin({
   messages: {
     "en-US": {
       "package.name": "AI Vision Tagger",
-      "package.description": "Tag saved images and optionally match them to an existing collection.",
+      "package.description":
+        "Tag saved images and optionally match them to an existing collection.",
       "settings.endpoint.label": "Chat completions endpoint",
       "settings.apiKey.label": "API key",
       "settings.model.label": "Vision model",
       "settings.language.label": "Tag language",
       "settings.maxTags.label": "Maximum suggested tags",
-      "settings.assignCollection.label": "Match unassigned images to an existing collection",
+      "settings.assignCollection.label":
+        "Match unassigned images to an existing collection",
       "settings.prompt.label": "Vision prompt",
-      "settings.prompt.description": "Write the full prompt. Optional placeholders insert the tag language ({language}), tag limit ({maxTags}), owner’s tag names ({existingTags}) and candidate collection names ({existingCollections}). Ask for a JSON object with a tags array.",
+      "settings.prompt.description":
+        "Write the full prompt. Optional placeholders insert the tag language ({language}), tag limit ({maxTags}), owner’s tag names ({existingTags}) and candidate collection names ({existingCollections}). Ask for a JSON object with a tags array.",
       "settings.timeoutMs.label": "Timeout (ms)",
     },
     "zh-CN": {
@@ -172,7 +222,8 @@ export const aiVisionTagger = definePlugin({
       "settings.maxTags.label": "推荐标签数量上限",
       "settings.assignCollection.label": "为尚未归入集合的图片匹配已有集合",
       "settings.prompt.label": "视觉提示词",
-      "settings.prompt.description": "填写完整提示词。可用 {language} 插入标签语言、{maxTags} 插入标签数量上限、{existingTags} 插入所有者的已有标签名、{existingCollections} 插入候选集合名。请模型返回含 tags 数组的 JSON 对象。",
+      "settings.prompt.description":
+        "填写完整提示词。可用 {language} 插入标签语言、{maxTags} 插入标签数量上限、{existingTags} 插入所有者的已有标签名、{existingCollections} 插入候选集合名。请模型返回含 tags 数组的 JSON 对象。",
       "settings.timeoutMs.label": "超时（毫秒）",
     },
   },
@@ -183,32 +234,45 @@ export const aiVisionTagger = definePlugin({
         type: "object",
         properties: {
           endpoint: {
-            type: "string", format: "uri", minLength: 1,
+            type: "string",
+            format: "uri",
+            minLength: 1,
             default: "https://api.openai.com/v1/chat/completions",
             "x-ui": { labelKey: "settings.endpoint.label" },
           },
           apiKey: {
-            type: "string", "x-sensitive": true,
+            type: "string",
+            "x-sensitive": true,
             "x-ui": { labelKey: "settings.apiKey.label", widget: "password" },
           },
           model: {
-            type: "string", minLength: 1,
+            type: "string",
+            minLength: 1,
             "x-ui": { labelKey: "settings.model.label" },
           },
           language: {
-            type: "string", minLength: 1, default: "en-US",
+            type: "string",
+            minLength: 1,
+            default: "en-US",
             "x-ui": { labelKey: "settings.language.label" },
           },
           maxTags: {
-            type: "integer", minimum: 1, maximum: 15, default: 5,
+            type: "integer",
+            minimum: 1,
+            maximum: 15,
+            default: 5,
             "x-ui": { labelKey: "settings.maxTags.label" },
           },
           assignCollection: {
-            type: "boolean", default: false,
+            type: "boolean",
+            default: false,
             "x-ui": { labelKey: "settings.assignCollection.label" },
           },
           prompt: {
-            type: "string", minLength: 1, maxLength: 8000, default: DEFAULT_PROMPT,
+            type: "string",
+            minLength: 1,
+            maxLength: 8000,
+            default: DEFAULT_PROMPT,
             "x-ui": {
               labelKey: "settings.prompt.label",
               descriptionKey: "settings.prompt.description",
@@ -217,16 +281,29 @@ export const aiVisionTagger = definePlugin({
             },
           },
           timeoutMs: {
-            type: "integer", minimum: 1000, maximum: 120000, default: 30000,
+            type: "integer",
+            minimum: 1000,
+            maximum: 120000,
+            default: 30000,
             "x-ui": { labelKey: "settings.timeoutMs.label", advanced: true },
           },
         },
-        required: ["endpoint", "model", "language", "maxTags", "assignCollection", "prompt", "timeoutMs"],
+        required: [
+          "endpoint",
+          "model",
+          "language",
+          "maxTags",
+          "assignCollection",
+          "prompt",
+          "timeoutMs",
+        ],
         additionalProperties: false,
       },
       async validateConfig(config) {
         try {
-          safeHttpUrl(config.endpoint, { redactTokens: config.apiKey ? [config.apiKey] : [] });
+          safeHttpUrl(config.endpoint, {
+            redactTokens: config.apiKey ? [config.apiKey] : [],
+          });
           return [];
         } catch (error) {
           if (!isPluginError(error)) throw error;
@@ -235,7 +312,12 @@ export const aiVisionTagger = definePlugin({
       },
       async createInstance({ config, services }) {
         const languageLabel = displayLanguage(config.language);
-        async function suggest(jpeg: Buffer, ctx: PostSaveContext, signal: AbortSignal, canAssignCollection: boolean) {
+        async function suggest(
+          jpeg: Buffer,
+          ctx: PostSaveContext,
+          signal: AbortSignal,
+          canAssignCollection: boolean,
+        ) {
           const existingTags = config.prompt.includes("{existingTags}")
             ? (await ctx.organization.listTags({ limit: 100 })).items
             : [];
@@ -246,8 +328,10 @@ export const aiVisionTagger = definePlugin({
           const values = {
             language: languageLabel,
             maxTags: String(config.maxTags),
-            existingTags: JSON.stringify(existingTags.map(tag => tag.name)),
-            existingCollections: JSON.stringify(candidateCollections.map(collection => collection.name)),
+            existingTags: JSON.stringify(existingTags.map((tag) => tag.name)),
+            existingCollections: JSON.stringify(
+              candidateCollections.map((collection) => collection.name),
+            ),
           };
           const prompt = config.prompt.replace(
             /\{(language|maxTags|existingTags|existingCollections)\}/g,
@@ -267,14 +351,23 @@ export const aiVisionTagger = definePlugin({
               body: JSON.stringify({
                 model: config.model,
                 temperature: 0.2,
-                ...(/json/i.test(prompt) ? { response_format: { type: "json_object" } } : {}),
-                messages: [{
-                  role: "user",
-                  content: [
-                    { type: "text", text: prompt },
-                    { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpeg.toString("base64")}` } },
-                  ],
-                }],
+                ...(/json/i.test(prompt)
+                  ? { response_format: { type: "json_object" } }
+                  : {}),
+                messages: [
+                  {
+                    role: "user",
+                    content: [
+                      { type: "text", text: prompt },
+                      {
+                        type: "image_url",
+                        image_url: {
+                          url: `data:image/jpeg;base64,${jpeg.toString("base64")}`,
+                        },
+                      },
+                    ],
+                  },
+                ],
               }),
             });
             if (!response.ok) {
@@ -283,40 +376,67 @@ export const aiVisionTagger = definePlugin({
             }
             const body = await response.text();
             signal.throwIfAborted();
-            const suggestions = parseSuggestions(body, config.maxTags, candidateCollections);
+            const suggestions = parseSuggestions(
+              body,
+              config.maxTags,
+              candidateCollections,
+            );
             const names = [...suggestions.tags, suggestions.collection?.name];
-            if (apiKey && names.some(name => name?.includes(apiKey))) throw invalidResponse();
+            if (apiKey && names.some((name) => name?.includes(apiKey)))
+              throw invalidResponse();
             return suggestions;
           } catch (error) {
             ctx.signal.throwIfAborted();
             if (isPluginError(error)) throw error;
-            if (error instanceof SyntaxError && !signal.aborted) throw invalidResponse();
-            throw new PluginError("NETWORK", "Vision request failed or timed out", { retryable: true });
+            if (error instanceof SyntaxError && !signal.aborted)
+              throw invalidResponse();
+            throw new PluginError(
+              "NETWORK",
+              "Vision request failed or timed out",
+              { retryable: true },
+            );
           }
         }
 
         return {
           async process(input, ctx) {
             ctx.signal.throwIfAborted();
-            if (input.currentDisposition !== "pass" || input.record.ownerId === null)
+            if (
+              input.currentDisposition !== "pass" ||
+              input.record.ownerId === null
+            )
               return { status: "pass" };
 
             const signal = timeoutSignal(ctx.signal, config.timeoutMs);
             let preview: Buffer | null;
             try {
               const bytes = await input.file.readBytes({ signal });
-              preview = await jpegPreview(bytes, input.limits.maxPixels, services.images.sharp, signal, ctx);
+              preview = await jpegPreview(
+                bytes,
+                input.limits.maxPixels,
+                services.images.sharp,
+                signal,
+                ctx,
+              );
             } catch (error) {
               ctx.signal.throwIfAborted();
               if (isPluginError(error)) throw error;
               if (signal.aborted)
-                throw new PluginError("NETWORK", "Vision request timed out", { retryable: true });
+                throw new PluginError("NETWORK", "Vision request timed out", {
+                  retryable: true,
+                });
               throw error;
             }
             if (!preview) return { status: "pass" };
             const existing = input.record.organization;
-            const canAssignCollection = config.assignCollection && existing.collections.length === 0;
-            const suggestions = await suggest(preview, ctx, signal, canAssignCollection);
+            const canAssignCollection =
+              config.assignCollection && existing.collections.length === 0;
+            const suggestions = await suggest(
+              preview,
+              ctx,
+              signal,
+              canAssignCollection,
+            );
             const tags = await mergeTags(existing.tags, suggestions.tags, ctx);
             ctx.signal.throwIfAborted();
             const collection = suggestions.collection;
@@ -328,7 +448,8 @@ export const aiVisionTagger = definePlugin({
               status: "pass",
               ...(tags.ids || collection ? { organization } : {}),
               details: {
-                model: config.model, tags: tags.resolved,
+                model: config.model,
+                tags: tags.resolved,
                 ...(collection ? { collection: collection.name } : {}),
               },
             };

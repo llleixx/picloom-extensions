@@ -46,7 +46,12 @@ export const commands = {
   url: ["Fetch image URLs", "抓取图片链接", "fetch", "curl"],
   profile: ["Switch profile", "切换上传方案"],
   tags: ["Select, +add, -remove tags", "管理标签 (+添加 -移除)", "tag", "org"],
-  collections: ["Select, +add, -remove collections", "管理集合 (+添加 -移除)", "collection", "col"],
+  collections: [
+    "Select, +add, -remove collections",
+    "管理集合 (+添加 -移除)",
+    "collection",
+    "col",
+  ],
   format: ["Choose link format", "选择链接格式"],
   autocopy: ["Toggle automatic copy", "切换自动复制"],
   ls: ["List upload jobs", "列出上传任务", "jobs", "queue"],
@@ -71,7 +76,13 @@ export const commands = {
 } as const;
 export type Command = keyof typeof commands;
 export const commandNames = Object.keys(commands) as Command[];
-export const quickCommands = ["upload", "url", "profile", "tags", "help"] as const;
+export const quickCommands = [
+  "upload",
+  "url",
+  "profile",
+  "tags",
+  "help",
+] as const;
 export const usage: Partial<Record<Command, string>> = {
   url: "[url …]",
   profile: "[name]",
@@ -89,8 +100,13 @@ export const usage: Partial<Record<Command, string>> = {
   login: "[user]",
   cd: "[/app|~]",
 };
-export const unquote = (value: string) => value.trim().replace(/^(['"])(.*)\1$/, "$2").trim();
-export const quoteArg = (value: string) => (/[\s,]/.test(value) ? JSON.stringify(value) : value);
+export const unquote = (value: string) =>
+  value
+    .trim()
+    .replace(/^(['"])(.*)\1$/, "$2")
+    .trim();
+export const quoteArg = (value: string) =>
+  /[\s,]/.test(value) ? JSON.stringify(value) : value;
 export function parseOrgOps(
   input: string,
 ): { op: "add" | "remove"; name: string }[] {
@@ -124,18 +140,23 @@ export const errorMessage = (e: unknown) =>
   (e instanceof Error && e.message ? e.message : String(e)) || "Error";
 export function resolveCommand(name: string) {
   return commandNames.find(
-    (key) => key === name || commands[key].slice(2).some((alias) => alias === name),
+    (key) =>
+      key === name || commands[key].slice(2).some((alias) => alias === name),
   );
 }
 export function description(name: Command, locale: string) {
   return commands[name][locale.startsWith("zh") ? 1 : 0];
 }
-export const working = (item: Upload) => ["queued", "uploading", "processing"].includes(item.status);
+export const working = (item: Upload) =>
+  ["queued", "uploading", "processing"].includes(item.status);
 export type JobAction = "cancel" | "resume" | "dismiss" | "copy";
 export const statusLabel = (item: Upload) =>
   item.status === "success" ? "OK" : item.status.toUpperCase();
 
-const glyphs: Record<string, readonly [string, string, string, string, string]> = {
+const glyphs: Record<
+  string,
+  readonly [string, string, string, string, string]
+> = {
   A: ["▄████▄", "██  ██", "██████", "██  ██", "██  ██"],
   B: ["█████▄", "██  ██", "█████▄", "██  ██", "█████▀"],
   C: ["▄█████", "██    ", "██    ", "██    ", "▀█████"],
@@ -174,7 +195,7 @@ const glyphs: Record<string, readonly [string, string, string, string, string]> 
   "9": ["▄████▄", "██  ██", "▀█████", "    ██", "█████▀"],
   " ": ["  ", "  ", "  ", "  ", "  "],
   "-": ["    ", "    ", "████", "    ", "    "],
-  "_": ["     ", "     ", "     ", "     ", "█████"],
+  _: ["     ", "     ", "     ", "     ", "█████"],
   ".": ["  ", "  ", "  ", "  ", "██"],
   ":": ["  ", "██", "  ", "██", "  "],
   "/": ["   ▄█", "  ▄█ ", " ▄█  ", "▄█   ", "█    "],
@@ -188,7 +209,12 @@ export function renderAsciiBanner(text: string): string | null {
   const upper = [...clean.toUpperCase()];
   if (upper.some((ch) => !glyphs[ch])) return null;
   return [0, 1, 2, 3, 4]
-    .map((row) => upper.map((ch) => glyphs[ch]![row]).join("  ").replace(/\s+$/, ""))
+    .map((row) =>
+      upper
+        .map((ch) => glyphs[ch]![row])
+        .join("  ")
+        .replace(/\s+$/, ""),
+    )
     .join("\n");
 }
 
@@ -199,6 +225,9 @@ export function siteHost(name: string): string {
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "");
   if (slug) return slug.slice(0, 24);
-  const sub = typeof location !== "undefined" ? location.hostname.split(".")[0]?.toLowerCase() : "";
+  const sub =
+    typeof location !== "undefined"
+      ? location.hostname.split(".")[0]?.toLowerCase()
+      : "";
   return sub && sub !== "localhost" && !/^\d+$/.test(sub) ? sub : "tty";
 }

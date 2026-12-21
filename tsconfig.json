@@ -6,18 +6,8 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": [
-      "bun"
-    ],
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable"
-    ]
+    "types": ["bun"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
   },
-  "include": [
-    "scripts/**/*.ts",
-    "tests/**/*.ts",
-    "plugins/*/tests/**/*.ts"
-  ]
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "plugins/*/tests/**/*.ts"]
 }

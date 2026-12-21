@@ -6,7 +6,11 @@ import {
 } from "@picloom/plugin-sdk";
 import { logicalKey as validateLogicalKey } from "@picloom/plugin-sdk/fs";
 import { safeHttpUrl, timeoutSignal } from "@picloom/plugin-sdk/http";
-import { decodeCursor, encodeCursor, scanScope } from "@picloom/plugin-sdk/scan";
+import {
+  decodeCursor,
+  encodeCursor,
+  scanScope,
+} from "@picloom/plugin-sdk/scan";
 
 function validRoot(value: string) {
   return (
@@ -391,10 +395,7 @@ export const openListStorage = definePlugin({
           signal.throwIfAborted();
           reader = (await file.openRead()).getReader();
         } catch {
-          throw new PluginError(
-            "FAILED",
-            "Could not prepare OpenList upload",
-          );
+          throw new PluginError("FAILED", "Could not prepare OpenList upload");
         }
         const abort = () => {
           void reader.cancel().catch(() => {});

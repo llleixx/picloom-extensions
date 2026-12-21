@@ -27,14 +27,14 @@ Default configuration:
 
 ## Configuration
 
-| Field | Meaning | Required | Default | Constraints |
-| --- | --- | --- | --- | --- |
-| `minLevel` | Minimum risk level | Yes | `high` | `high` (explicit only), `medium` (moderate & explicit), or `low` (mild, moderate & explicit) |
-| `threshold` | Match threshold | Yes | `0.5` | Greater than 0 and at most 1 |
-| `blockAction` | On match | Yes | `block` | `block` or `delete` |
-| `maxFrames` | Maximum sampled frames | Yes | `5` | 1–10; 1 checks only the first frame |
-| `maxContentMiB` | Content size limit, MiB | Yes | `20` | Advanced, 1–100 |
-| `timeoutMs` | Timeout, ms | Yes | `60000` | Advanced, 1000–180000 |
+| Field           | Meaning                 | Required | Default | Constraints                                                                                  |
+| --------------- | ----------------------- | -------- | ------- | -------------------------------------------------------------------------------------------- |
+| `minLevel`      | Minimum risk level      | Yes      | `high`  | `high` (explicit only), `medium` (moderate & explicit), or `low` (mild, moderate & explicit) |
+| `threshold`     | Match threshold         | Yes      | `0.5`   | Greater than 0 and at most 1                                                                 |
+| `blockAction`   | On match                | Yes      | `block` | `block` or `delete`                                                                          |
+| `maxFrames`     | Maximum sampled frames  | Yes      | `5`     | 1–10; 1 checks only the first frame                                                          |
+| `maxContentMiB` | Content size limit, MiB | Yes      | `20`    | Advanced, 1–100                                                                              |
+| `timeoutMs`     | Timeout, ms             | Yes      | `60000` | Advanced, 1000–180000                                                                        |
 
 ## Behavior and limitations
 

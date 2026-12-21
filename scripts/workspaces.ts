@@ -28,7 +28,11 @@ export function readZipEntryJson(
 ): Record<string, any> {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   let eocd = -1;
-  for (let i = zip.byteLength - 22; i >= Math.max(0, zip.byteLength - 65557); i--) {
+  for (
+    let i = zip.byteLength - 22;
+    i >= Math.max(0, zip.byteLength - 65557);
+    i--
+  ) {
     if (view.getUint32(i, true) === 0x06054b50) {
       eocd = i;
       break;
@@ -96,7 +100,9 @@ export async function readBuiltManifest(extensionPath: string): Promise<{
   return { artifact, manifest };
 }
 
-export async function resolveInstalledSdk(extensionPath: string): Promise<string> {
+export async function resolveInstalledSdk(
+  extensionPath: string,
+): Promise<string> {
   const packageJson = await Bun.file(`${extensionPath}/package.json`).json();
   const sdkName = extensionPath.startsWith("plugins/")
     ? "@picloom/plugin-sdk"
@@ -127,7 +133,9 @@ export async function readSourceIdentity(
   const id = /\bid:\s*["']([^"']+)["']/.exec(body)?.[1];
   const version = /\bversion:\s*["']([^"']+)["']/.exec(body)?.[1];
   if (!id || !version)
-    throw new Error(`Unable to read id/version from ${extensionPath}/src/index.ts`);
+    throw new Error(
+      `Unable to read id/version from ${extensionPath}/src/index.ts`,
+    );
   return {
     path: extensionPath,
     id,

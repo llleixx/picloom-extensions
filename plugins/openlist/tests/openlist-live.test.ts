@@ -16,7 +16,9 @@ test.skipIf(process.env.OPENLIST_LIVE !== "1")(
         "OPENLIST_ENDPOINT, OPENLIST_ROOT and OPENLIST_TOKEN are required",
       );
     const config = { endpoint, root, redirect: true, timeoutMs: 30000 };
-    expect(await openListStorage.module.validateConfig!({ ...config, token })).toEqual([]);
+    expect(
+      await openListStorage.module.validateConfig!({ ...config, token }),
+    ).toEqual([]);
     const runtime = await openListStorage.module.createInstance({
       id: "openlist-live",
       config,

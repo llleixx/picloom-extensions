@@ -38,9 +38,11 @@ export default defineTheme({
   messages: {
     "en-US": {
       "package.name": "Studio",
-      "package.description": "Full-screen image editor and publishing workbench.",
+      "package.description":
+        "Full-screen image editor and publishing workbench.",
       "settings.defaultTransparency": "Transparent canvas",
-      "settings.defaultTransparency.description": "Show the checkerboard behind new canvases.",
+      "settings.defaultTransparency.description":
+        "Show the checkerboard behind new canvases.",
       "settings.editOnPaste": "Paste as a layer",
       "settings.editOnPaste.description":
         "Insert a single image pasted into the Studio toolbar as a layer. Turn off to upload it directly.",
@@ -52,8 +54,10 @@ export default defineTheme({
       scope: "Export scope",
       format: "Export format",
       editorError: "The editor could not open the canvas.",
-      stashError: "The project could not be saved for sign-in. Check the canvas and try again.",
-      guestHint: "Local editing and downloads are available. Select an upload profile to publish.",
+      stashError:
+        "The project could not be saved for sign-in. Check the canvas and try again.",
+      guestHint:
+        "Local editing and downloads are available. Select an upload profile to publish.",
       uploadEdited: "Upload to Picloom",
       download: "Download",
       url: "URL",
@@ -121,7 +125,8 @@ export default defineTheme({
       "package.name": "Studio 工作室",
       "package.description": "全屏图像编辑与发布工作台。",
       "settings.defaultTransparency": "透明画布",
-      "settings.defaultTransparency.description": "在新画布的透明区域显示棋盘格。",
+      "settings.defaultTransparency.description":
+        "在新画布的透明区域显示棋盘格。",
       "settings.editOnPaste": "粘贴为图层",
       "settings.editOnPaste.description":
         "在工作室工具栏粘贴单张图片时，将其插入为图层。关闭后将直接上传。",

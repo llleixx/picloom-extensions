@@ -7,7 +7,10 @@ import type theme from "./index";
 import type { MiniPaintWindow } from "./miniPaint";
 import { stashProject, takeStashedProject } from "./session";
 
-const props = defineProps<{ context: ThemeContextOf<typeof theme>; editor?: MiniPaintWindow }>();
+const props = defineProps<{
+  context: ThemeContextOf<typeof theme>;
+  editor?: MiniPaintWindow;
+}>();
 const emit = defineEmits<{ close: [] }>();
 const { ctx, state, t } = useTheme(props.context);
 const dialog = ref<HTMLDialogElement>();
@@ -76,7 +79,13 @@ async function signIn() {
       </p>
       <label class="st-field"
         >{{ t("username") }}
-        <input name="username" v-model="username" autocomplete="username" autofocus required />
+        <input
+          name="username"
+          v-model="username"
+          autocomplete="username"
+          autofocus
+          required
+        />
       </label>
       <label class="st-field"
         >{{ t("password") }}
@@ -88,7 +97,11 @@ async function signIn() {
           required
         />
       </label>
-      <p v-if="state.login.error || captureFailed" class="st-error" role="alert">
+      <p
+        v-if="state.login.error || captureFailed"
+        class="st-error"
+        role="alert"
+      >
         {{ captureFailed ? t("stashError") : state.login.error }}
       </p>
       <button type="submit" class="st-primary" :disabled="state.login.busy">

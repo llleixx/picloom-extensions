@@ -24,14 +24,23 @@ export default defineTheme({
         default: "mono",
         "x-ui": { labelKey: "palette", enumKeys: palettes },
       },
-      scanlines: { type: "boolean", default: true, "x-ui": { labelKey: "scanlines" } },
-      bootBanner: { type: "boolean", default: true, "x-ui": { labelKey: "bootBanner" } },
+      scanlines: {
+        type: "boolean",
+        default: true,
+        "x-ui": { labelKey: "scanlines" },
+      },
+      bootBanner: {
+        type: "boolean",
+        default: true,
+        "x-ui": { labelKey: "bootBanner" },
+      },
     },
   },
   messages: {
     "en-US": {
       "package.name": "Terminal",
-      "package.description": "A full-screen upload shell with slash commands and interactive pickers.",
+      "package.description":
+        "A full-screen upload shell with slash commands and interactive pickers.",
       palette: "Initial palette",
       phosphor: "Phosphor",
       amber: "Amber",

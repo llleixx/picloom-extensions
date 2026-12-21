@@ -27,16 +27,16 @@ For a passwordless local service such as Ollama, omit `apiKey` and use an endpoi
 
 ## Configuration
 
-| Field | Meaning | Required | Default | Constraints |
-| --- | --- | --- | --- | --- |
-| `endpoint` | Full chat completions URL | Yes | `https://api.openai.com/v1/chat/completions` | HTTP or HTTPS, no embedded credentials or redirects |
-| `apiKey` | Bearer token for the endpoint | No | — | Secret, leave empty for a passwordless endpoint |
-| `model` | Vision model ID at the endpoint | Yes | — | Non-empty string |
-| `language` | Language for suggested tags | Yes | `"en-US"` | Non-empty string |
-| `maxTags` | Maximum suggested tags per image | Yes | `5` | Integer, 1–15 |
-| `assignCollection` | Match an unassigned image to an existing collection | Yes | `false` | Boolean |
-| `prompt` | Full prompt sent to the vision model | Yes | Built-in tagging template | Advanced, 1–8000 characters |
-| `timeoutMs` | Preview and request time limit in milliseconds | Yes | `30000` | Advanced, integer, 1000–120000 |
+| Field              | Meaning                                             | Required | Default                                      | Constraints                                         |
+| ------------------ | --------------------------------------------------- | -------- | -------------------------------------------- | --------------------------------------------------- |
+| `endpoint`         | Full chat completions URL                           | Yes      | `https://api.openai.com/v1/chat/completions` | HTTP or HTTPS, no embedded credentials or redirects |
+| `apiKey`           | Bearer token for the endpoint                       | No       | —                                            | Secret, leave empty for a passwordless endpoint     |
+| `model`            | Vision model ID at the endpoint                     | Yes      | —                                            | Non-empty string                                    |
+| `language`         | Language for suggested tags                         | Yes      | `"en-US"`                                    | Non-empty string                                    |
+| `maxTags`          | Maximum suggested tags per image                    | Yes      | `5`                                          | Integer, 1–15                                       |
+| `assignCollection` | Match an unassigned image to an existing collection | Yes      | `false`                                      | Boolean                                             |
+| `prompt`           | Full prompt sent to the vision model                | Yes      | Built-in tagging template                    | Advanced, 1–8000 characters                         |
+| `timeoutMs`        | Preview and request time limit in milliseconds      | Yes      | `30000`                                      | Advanced, integer, 1000–120000                      |
 
 The rendered template is the entire prompt. All four placeholders are optional. `{language}` inserts the tag language label and `{maxTags}` inserts the configured tag limit. `{existingTags}` and `{existingCollections}` insert JSON arrays of owner tag names and eligible collection names, respectively. Empty lists render as `[]`. Names inside those lists are inserted literally.
 

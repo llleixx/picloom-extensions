@@ -15,10 +15,10 @@ Studio 将 Picloom 首页变为全屏多图层工作台，通过同源 iframe �
 
 ## Configuration / 配置
 
-| Setting / 设置 | Default / 默认值 | Behavior / 行为 |
-| --- | --- | --- |
-| `defaultTransparency` | `true` | Show the transparency checkerboard on a new canvas. / 新建画布时显示透明棋盘格。 |
-| `editOnPaste` | `true` | Paste a single image into the outer toolbar as a layer. Disable to upload the original. Inside miniPaint, paste always uses the native editor. / 在外层工具栏粘贴单张图片时将其插入为图层，关闭后直接上传原图。编辑器内的粘贴由 miniPaint 处理。 |
+| Setting / 设置        | Default / 默认值 | Behavior / 行为                                                                                                                                                                                                                                  |
+| --------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultTransparency` | `true`           | Show the transparency checkerboard on a new canvas. / 新建画布时显示透明棋盘格。                                                                                                                                                                 |
+| `editOnPaste`         | `true`           | Paste a single image into the outer toolbar as a layer. Disable to upload the original. Inside miniPaint, paste always uses the native editor. / 在外层工具栏粘贴单张图片时将其插入为图层，关闭后直接上传原图。编辑器内的粘贴由 miniPaint 处理。 |
 
 ## Development / 开发
 

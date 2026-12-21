@@ -22,7 +22,9 @@ import {
   type ThemeContextOf,
 } from "@picloom/theme-sdk";
 import { useTheme } from "@picloom/theme-sdk/vue";
-const { context: ctx } = defineProps<{ context: ThemeContextOf<typeof theme> }>();
+const { context: ctx } = defineProps<{
+  context: ThemeContextOf<typeof theme>;
+}>();
 const { state, t, localized, formatLink } = useTheme(ctx);
 function background(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return "";
@@ -316,9 +318,7 @@ onUnmounted(() => {
               )
             "
             >{{
-              t(
-                state.user ? "app" : state.page === "home" ? "login" : "home",
-              )
+              t(state.user ? "app" : state.page === "home" ? "login" : "home")
             }}<ArrowUpRight :size="14"
           /></a>
         </nav>

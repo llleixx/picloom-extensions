@@ -1,11 +1,18 @@
 import sharp from "sharp";
-import type { Config, InstanceServices, PipelineData } from "@picloom/plugin-sdk";
+import type {
+  Config,
+  InstanceServices,
+  PipelineData,
+} from "@picloom/plugin-sdk";
 import {
   createTestPipelineData,
   createTestServices,
 } from "@picloom/plugin-sdk/testing";
 
-export function services<S extends Config>(secrets: S, packageRoot?: string): InstanceServices<S> {
+export function services<S extends Config>(
+  secrets: S,
+  packageRoot?: string,
+): InstanceServices<S> {
   return createTestServices({ secrets, packageRoot });
 }
 

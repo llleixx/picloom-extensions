@@ -28,13 +28,13 @@ To register existing images, choose **Import** on the storage source page. The s
 
 Fields marked immutable cannot change after creation.
 
-| Field       | Meaning              | Required | Default | Constraints                |
-| ----------- | -------------------- | -------- | ------- | -------------------------- |
-| `endpoint`  | Endpoint             | Yes      | —       | immutable                  |
-| `root`      | Mount directory      | Yes      | —       | immutable                  |
-| `token`     | API token            | Yes      | —       | secret                     |
-| `redirect`  | Redirect reads (302) | Yes      | `true`  | —                          |
-| `timeoutMs` | Timeout (ms)         | Yes      | `30000` | advanced; ≥ 100; ≤ 120000  |
+| Field       | Meaning              | Required | Default | Constraints               |
+| ----------- | -------------------- | -------- | ------- | ------------------------- |
+| `endpoint`  | Endpoint             | Yes      | —       | immutable                 |
+| `root`      | Mount directory      | Yes      | —       | immutable                 |
+| `token`     | API token            | Yes      | —       | secret                    |
+| `redirect`  | Redirect reads (302) | Yes      | `true`  | —                         |
+| `timeoutMs` | Timeout (ms)         | Yes      | `30000` | advanced; ≥ 100; ≤ 120000 |
 
 ## Behavior and limitations
 

@@ -244,7 +244,9 @@ defineExpose({ selectedItems, toggle, focusSearch });
   background: color-mix(in srgb, var(--mint) 16%, transparent);
 }
 .organization-picker-collections .organization-chip:hover,
-.organization-picker-collections .organization-options button[aria-pressed="true"]:hover {
+.organization-picker-collections
+  .organization-options
+  button[aria-pressed="true"]:hover {
   background: color-mix(in srgb, var(--mint) 10%, transparent);
 }
 .organization-search {

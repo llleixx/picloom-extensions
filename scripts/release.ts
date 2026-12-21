@@ -106,12 +106,7 @@ export function parseGitLog(raw: string): CommitRecord[] {
 }
 
 type ChangelogCategory =
-  | "Added"
-  | "Changed"
-  | "Deprecated"
-  | "Removed"
-  | "Fixed"
-  | "Security";
+  "Added" | "Changed" | "Deprecated" | "Removed" | "Fixed" | "Security";
 
 const categoryOrder: ChangelogCategory[] = [
   "Added",
@@ -358,9 +353,7 @@ export async function loadPreviousReleaseState(explicitRepo?: string): Promise<{
     };
   }
   const releaseSummary = pages.find((r) => r.tag_name === previousTag);
-  const assetNames = new Set(
-    (releaseSummary?.assets ?? []).map((a) => a.name),
-  );
+  const assetNames = new Set((releaseSummary?.assets ?? []).map((a) => a.name));
   const rawPrev = await gh(
     "release",
     "download",
@@ -472,7 +465,10 @@ async function materializeReleasePlan(repo: string) {
     }),
   );
   const sums = plan.map((e) => `${e.sha256}  ${e.artifact}`);
-  await writeFile("dist/packages.json", JSON.stringify(packages, null, 2) + "\n");
+  await writeFile(
+    "dist/packages.json",
+    JSON.stringify(packages, null, 2) + "\n",
+  );
   await writeFile("dist/SHA256SUMS", sums.join("\n") + "\n");
   await rm("dist/release-plan.json", { force: true });
 }
@@ -494,7 +490,8 @@ async function main() {
     await loadPreviousReleaseState();
   await materializeReleasePlan(repo);
 
-  const packages: ReleasePackage[] = await Bun.file("dist/packages.json").json();
+  const packages: ReleasePackage[] =
+    await Bun.file("dist/packages.json").json();
   const archives = new Set(
     (await readdir("dist")).filter((name) => name.endsWith(".zip")),
   );

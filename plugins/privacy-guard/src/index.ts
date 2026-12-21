@@ -1,16 +1,27 @@
-import { definePlugin, isPluginError, PluginError, withAbortSignal } from "@picloom/plugin-sdk";
+import {
+  definePlugin,
+  isPluginError,
+  PluginError,
+  withAbortSignal,
+} from "@picloom/plugin-sdk";
 import jsQR from "jsqr";
 import type { Sharp } from "sharp";
 
 const exifHeader = Buffer.from("Exif\0\0");
 
-async function readImageBuffer<T>(image: Sharp, signal: AbortSignal, operation: () => Promise<T>) {
+async function readImageBuffer<T>(
+  image: Sharp,
+  signal: AbortSignal,
+  operation: () => Promise<T>,
+) {
   try {
     return await withAbortSignal(image, signal, operation);
   } catch (error) {
     signal.throwIfAborted();
     if (isPluginError(error)) throw error;
-    throw new PluginError("INVALID_DATA", "Image cannot be decoded", { cause: error });
+    throw new PluginError("INVALID_DATA", "Image cannot be decoded", {
+      cause: error,
+    });
   }
 }
 
@@ -34,8 +45,11 @@ function hasGpsExif(exif?: Buffer): boolean {
   for (let entry = ifd + 2; entry < end; entry += 12) {
     if (view.getUint16(entry, littleEndian) !== 0x8825) continue;
     // GPSInfoIFDPointer is a single LONG pointing at a directory.
-    if (view.getUint16(entry + 2, littleEndian) !== 4 ||
-        view.getUint32(entry + 4, littleEndian) !== 1) continue;
+    if (
+      view.getUint16(entry + 2, littleEndian) !== 4 ||
+      view.getUint32(entry + 4, littleEndian) !== 1
+    )
+      continue;
     const gps = view.getUint32(entry + 8, littleEndian);
     if (gps >= 8 && gps + 2 <= tiff.length) return true;
   }
@@ -46,10 +60,17 @@ function domainName(entry: string) {
   return entry.replace(/^\*\./, "").toLowerCase();
 }
 
-function isAllowedQrContent(content: string, allowedDomains: readonly string[]): boolean {
+function isAllowedQrContent(
+  content: string,
+  allowedDomains: readonly string[],
+): boolean {
   if (!allowedDomains.length || !URL.canParse(content)) return false;
   const url = new URL(content);
-  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password)
+  if (
+    (url.protocol !== "http:" && url.protocol !== "https:") ||
+    url.username ||
+    url.password
+  )
     return false;
   const host = url.hostname.toLowerCase();
   return allowedDomains.some((entry) => {
@@ -67,29 +88,37 @@ export const privacyGuard = definePlugin({
   messages: {
     "en-US": {
       "package.name": "Privacy Guard",
-      "package.description": "Remove EXIF metadata or reject uploads containing GPS metadata or disallowed QR codes.",
+      "package.description":
+        "Remove EXIF metadata or reject uploads containing GPS metadata or disallowed QR codes.",
       "settings.exifAction.label": "EXIF handling",
-      "settings.exifAction.description": "Choose how to handle embedded camera and location metadata.",
+      "settings.exifAction.description":
+        "Choose how to handle embedded camera and location metadata.",
       "settings.exifAction.strip": "Strip EXIF (including GPS)",
       "settings.exifAction.reject": "Reject images with GPS metadata",
       "settings.exifAction.off": "Skip EXIF checks",
       "settings.blockQrCode.label": "Block QR codes",
-      "settings.blockQrCode.description": "Scan the first frame and reject decoded QR content unless its URL is allowed.",
+      "settings.blockQrCode.description":
+        "Scan the first frame and reject decoded QR content unless its URL is allowed.",
       "settings.allowedQrDomains.label": "Allowed QR domains",
-      "settings.allowedQrDomains.description": "Allow HTTP(S) links to these hosts and their subdomains. An empty list blocks every decoded QR code.",
+      "settings.allowedQrDomains.description":
+        "Allow HTTP(S) links to these hosts and their subdomains. An empty list blocks every decoded QR code.",
     },
     "zh-CN": {
       "package.name": "隐私守护",
-      "package.description": "移除 EXIF 元数据，或拒绝含有 GPS 元数据或未获准二维码的上传图片。",
+      "package.description":
+        "移除 EXIF 元数据，或拒绝含有 GPS 元数据或未获准二维码的上传图片。",
       "settings.exifAction.label": "EXIF 处理方式",
-      "settings.exifAction.description": "选择如何处理图片内嵌的相机和位置元数据。",
+      "settings.exifAction.description":
+        "选择如何处理图片内嵌的相机和位置元数据。",
       "settings.exifAction.strip": "移除 EXIF（含 GPS 信息）",
       "settings.exifAction.reject": "拒绝含有 GPS 元数据的图片",
       "settings.exifAction.off": "跳过 EXIF 检查",
       "settings.blockQrCode.label": "拦截二维码",
-      "settings.blockQrCode.description": "扫描首帧；若解码出的内容不是允许的链接，则拒绝上传。",
+      "settings.blockQrCode.description":
+        "扫描首帧；若解码出的内容不是允许的链接，则拒绝上传。",
       "settings.allowedQrDomains.label": "允许的二维码域名",
-      "settings.allowedQrDomains.description": "允许指向这些域名及其子域名的 HTTP(S) 链接。列表为空时拦截所有解码出的二维码。",
+      "settings.allowedQrDomains.description":
+        "允许指向这些域名及其子域名的 HTTP(S) 链接。列表为空时拦截所有解码出的二维码。",
     },
   },
   stages: {
@@ -105,7 +134,11 @@ export const privacyGuard = definePlugin({
             "x-ui": {
               labelKey: "settings.exifAction.label",
               descriptionKey: "settings.exifAction.description",
-              enumKeys: ["settings.exifAction.strip", "settings.exifAction.reject", "settings.exifAction.off"],
+              enumKeys: [
+                "settings.exifAction.strip",
+                "settings.exifAction.reject",
+                "settings.exifAction.off",
+              ],
             },
           },
           blockQrCode: {
@@ -136,8 +169,14 @@ export const privacyGuard = definePlugin({
         const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
         for (const [i, entry] of config.allowedQrDomains.entries()) {
           const domain = domainName(entry);
-          if (domain.length > 253 || !domain.split(".").every((part) => label.test(part)))
-            issues.push({ path: "/allowedQrDomains/" + i, message: "Enter a hostname, optionally prefixed with *." });
+          if (
+            domain.length > 253 ||
+            !domain.split(".").every((part) => label.test(part))
+          )
+            issues.push({
+              path: "/allowedQrDomains/" + i,
+              message: "Enter a hostname, optionally prefixed with *.",
+            });
         }
         return issues;
       },
@@ -146,7 +185,8 @@ export const privacyGuard = definePlugin({
         return {
           async process(input, ctx) {
             ctx.signal.throwIfAborted();
-            if (config.exifAction === "off" && !config.blockQrCode) return { status: "pass" };
+            if (config.exifAction === "off" && !config.blockQrCode)
+              return { status: "pass" };
 
             const bytes = await input.file.readBytes({ signal: ctx.signal });
             const limitInputPixels = input.limits.maxPixels;
@@ -154,35 +194,72 @@ export const privacyGuard = definePlugin({
             let metadata;
             try {
               const image = sharp(bytes, firstFrame);
-              metadata = await withAbortSignal(image, ctx.signal, () => image.metadata());
+              metadata = await withAbortSignal(image, ctx.signal, () =>
+                image.metadata(),
+              );
             } catch (error) {
               ctx.signal.throwIfAborted();
               if (isPluginError(error)) throw error;
-              return { status: "unsupported", reason: "Unsupported image format" };
+              return {
+                status: "unsupported",
+                reason: "Unsupported image format",
+              };
             }
             if (config.exifAction === "reject" && hasGpsExif(metadata.exif))
-              return { status: "reject", reason: "Image contains GPS location metadata" };
+              return {
+                status: "reject",
+                reason: "Image contains GPS location metadata",
+              };
 
             if (config.blockQrCode) {
               const image = sharp(bytes, firstFrame)
                 .rotate()
                 .flatten({ background: "#ffffff" })
-                .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+                .resize({
+                  width: 1600,
+                  height: 1600,
+                  fit: "inside",
+                  withoutEnlargement: true,
+                })
                 .ensureAlpha()
                 .raw();
-              const { data, info } = await readImageBuffer(image, ctx.signal, () =>
-                image.toBuffer({ resolveWithObject: true }),
+              const { data, info } = await readImageBuffer(
+                image,
+                ctx.signal,
+                () => image.toBuffer({ resolveWithObject: true }),
               );
-              const qr = jsQR(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), info.width, info.height);
-              if (qr?.data && !isAllowedQrContent(qr.data, config.allowedQrDomains))
-                return { status: "reject", reason: "Image contains a disallowed QR code" };
+              const qr = jsQR(
+                new Uint8ClampedArray(
+                  data.buffer,
+                  data.byteOffset,
+                  data.byteLength,
+                ),
+                info.width,
+                info.height,
+              );
+              if (
+                qr?.data &&
+                !isAllowedQrContent(qr.data, config.allowedQrDomains)
+              )
+                return {
+                  status: "reject",
+                  reason: "Image contains a disallowed QR code",
+                };
             }
 
-            if (config.exifAction !== "strip" || !metadata.exif) return { status: "pass" };
+            if (config.exifAction !== "strip" || !metadata.exif)
+              return { status: "pass" };
 
             const animated = (metadata.pages ?? 1) > 1;
-            if (animated && metadata.orientation !== undefined && metadata.orientation > 1)
-              return { status: "unsupported", reason: "Rotated multi-page images cannot be stripped safely" };
+            if (
+              animated &&
+              metadata.orientation !== undefined &&
+              metadata.orientation > 1
+            )
+              return {
+                status: "unsupported",
+                reason: "Rotated multi-page images cannot be stripped safely",
+              };
 
             const image = sharp(bytes, { limitInputPixels, animated });
             if (!animated) image.rotate();
@@ -197,13 +274,21 @@ export const privacyGuard = definePlugin({
                 break;
               case "heif":
                 if (metadata.compression !== "av1")
-                  return { status: "unsupported", reason: "Image format cannot be stripped safely" };
+                  return {
+                    status: "unsupported",
+                    reason: "Image format cannot be stripped safely",
+                  };
                 image.avif();
                 break;
               default:
-                return { status: "unsupported", reason: "Image format cannot be stripped safely" };
+                return {
+                  status: "unsupported",
+                  reason: "Image format cannot be stripped safely",
+                };
             }
-            const strippedBytes = await readImageBuffer(image, ctx.signal, () => image.toBuffer());
+            const strippedBytes = await readImageBuffer(image, ctx.signal, () =>
+              image.toBuffer(),
+            );
             const output = await input.writeOutput(strippedBytes);
             return { status: "replace", output };
           },

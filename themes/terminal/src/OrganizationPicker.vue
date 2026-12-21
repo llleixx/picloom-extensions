@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import type { OrganizationItem, OrganizationKind, Snapshot } from "@picloom/theme-sdk";
+import type {
+  OrganizationItem,
+  OrganizationKind,
+  Snapshot,
+} from "@picloom/theme-sdk";
 import { errorMessage, type Context } from "./shell";
-const props = defineProps<{ ctx: Context; state: Snapshot; kind: OrganizationKind }>();
+const props = defineProps<{
+  ctx: Context;
+  state: Snapshot;
+  kind: OrganizationKind;
+}>();
 const emit = defineEmits<{
   close: [];
   switch: [kind: OrganizationKind];
@@ -10,7 +18,9 @@ const emit = defineEmits<{
   remember: [kind: OrganizationKind, items: readonly OrganizationItem[]];
 }>();
 const zh = computed(() => props.state.locale.startsWith("zh"));
-const field = computed(() => (props.kind === "tags" ? "tagIds" : "collectionIds"));
+const field = computed(() =>
+  props.kind === "tags" ? "tagIds" : "collectionIds",
+);
 const selected = computed(() => props.state.organization[field.value]);
 const query = ref("");
 const offset = ref(0);
@@ -63,7 +73,9 @@ function toggle(item: OrganizationItem) {
   if (!remove && ids.length >= maxSelected) return;
   props.ctx.organization.select({
     ...props.state.organization,
-    [field.value]: remove ? ids.filter((id) => id !== item.id) : [...ids, item.id],
+    [field.value]: remove
+      ? ids.filter((id) => id !== item.id)
+      : [...ids, item.id],
   });
   emit("echo", "/" + props.kind + (remove ? " - " : " + ") + item.name);
 }
@@ -96,8 +108,15 @@ function move(event: KeyboardEvent) {
           : count - 1
         : (active.value + (event.key === "ArrowDown" ? 1 : -1) + count) % count;
     list.value?.focus();
-    nextTick(() => list.value?.querySelector(".highlight")?.scrollIntoView({ block: "nearest" }));
-  } else if ((event.key === " " || event.key === "Enter") && event.target === list.value) {
+    nextTick(() =>
+      list.value
+        ?.querySelector(".highlight")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  } else if (
+    (event.key === " " || event.key === "Enter") &&
+    event.target === list.value
+  ) {
     const item = items.value[active.value];
     if (item) toggle(item);
   } else if (event.key === "Enter" && event.target === input.value) {
@@ -115,7 +134,8 @@ function move(event: KeyboardEvent) {
   <div class="widget org">
     <div class="widget-heading">
       <b>/{{ kind }}</b
-      ><span>{{ selected.length }}/100</span><button type="button" @click="$emit('close')">[Esc ×]</button>
+      ><span>{{ selected.length }}/100</span
+      ><button type="button" @click="$emit('close')">[Esc ×]</button>
     </div>
     <div class="org-tabs">
       <button
@@ -125,7 +145,9 @@ function move(event: KeyboardEvent) {
         :aria-pressed="tab === kind"
         @click="$emit('switch', tab)"
       >
-        {{ tab === "tags" ? (zh ? "标签" : "Tags") : zh ? "集合" : "Collections" }}
+        {{
+          tab === "tags" ? (zh ? "标签" : "Tags") : zh ? "集合" : "Collections"
+        }}
       </button>
     </div>
     <div class="search">
@@ -138,11 +160,17 @@ function move(event: KeyboardEvent) {
         :placeholder="zh ? '筛选或输入新名称…' : 'Filter or type a new name…'"
         @keydown="move"
       />
-      <button type="button" :disabled="!query.trim() || creating || selected.length >= 100" @click="create">
+      <button
+        type="button"
+        :disabled="!query.trim() || creating || selected.length >= 100"
+        @click="create"
+      >
         [+ {{ zh ? "新建" : "Create" }}]
       </button>
     </div>
-    <p v-if="error" class="error" role="alert">{{ error }} <button type="button" @click="load">[↻]</button></p>
+    <p v-if="error" class="error" role="alert">
+      {{ error }} <button type="button" @click="load">[↻]</button>
+    </p>
     <p v-else-if="loading" role="status">{{ zh ? "加载中…" : "Loading…" }}</p>
     <p v-else-if="!items.length">{{ zh ? "没有匹配项" : "No matches" }}</p>
     <div
@@ -179,11 +207,19 @@ function move(event: KeyboardEvent) {
     <div class="widget-foot">
       <small>↑ ↓ · Space · ↵</small>
       <template v-if="total > pageSize"
-        ><button type="button" :disabled="!offset || loading" @click="offset -= pageSize">
+        ><button
+          type="button"
+          :disabled="!offset || loading"
+          @click="offset -= pageSize"
+        >
           [‹ {{ zh ? "上一页" : "Prev" }}]
         </button>
         {{ offset + 1 }}–{{ Math.min(offset + pageSize, total) }} / {{ total }}
-        <button type="button" :disabled="offset + pageSize >= total || loading" @click="offset += pageSize">
+        <button
+          type="button"
+          :disabled="offset + pageSize >= total || loading"
+          @click="offset += pageSize"
+        >
           [{{ zh ? "下一页" : "Next" }} ›]
         </button></template
       >

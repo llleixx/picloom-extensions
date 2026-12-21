@@ -99,35 +99,40 @@ const reusedInCi = (process.env.PICLOOM_REUSED_EXTENSIONS ?? "")
 test.skipIf(reusedInCi)(
   "real bundled WASM model runs repeatedly without network while the main thread responds",
   async () => {
-  await prepareAssets();
-  const bundled = await Bun.build({
-    entrypoints: [join(root, "src", "workers", "classifier.ts")],
-    target: "bun",
-    format: "esm",
-  });
-  expect(bundled.success).toBe(true);
-  const source = await bundled.outputs[0]!.text();
-  const factory = createInlineWorkerFactory(
-    `globalThis.fetch=()=>{throw new Error("Network disabled by test")};\n${source}`,
-  );
-  const classifier = new WorkerClassifier(factory.create, dummyAssets);
-  let ticks = 0;
-  const timer = setInterval(() => ticks++, 10);
-  try {
-    const first = await classifier.classify(pixels, AbortSignal.timeout(15000));
-    expect(Object.keys(first).sort()).toEqual(["NSFW", "SFW"]);
-    expect(first.NSFW + first.SFW).toBeCloseTo(1, 5);
-    expect(first.SFW).toBeGreaterThan(first.NSFW);
-    const before = ticks;
-    for (let i = 0; i < 3; i++) {
-      expect(
-        await classifier.classify(pixels, AbortSignal.timeout(15000)),
-      ).toEqual(first);
+    await prepareAssets();
+    const bundled = await Bun.build({
+      entrypoints: [join(root, "src", "workers", "classifier.ts")],
+      target: "bun",
+      format: "esm",
+    });
+    expect(bundled.success).toBe(true);
+    const source = await bundled.outputs[0]!.text();
+    const factory = createInlineWorkerFactory(
+      `globalThis.fetch=()=>{throw new Error("Network disabled by test")};\n${source}`,
+    );
+    const classifier = new WorkerClassifier(factory.create, dummyAssets);
+    let ticks = 0;
+    const timer = setInterval(() => ticks++, 10);
+    try {
+      const first = await classifier.classify(
+        pixels,
+        AbortSignal.timeout(15000),
+      );
+      expect(Object.keys(first).sort()).toEqual(["NSFW", "SFW"]);
+      expect(first.NSFW + first.SFW).toBeCloseTo(1, 5);
+      expect(first.SFW).toBeGreaterThan(first.NSFW);
+      const before = ticks;
+      for (let i = 0; i < 3; i++) {
+        expect(
+          await classifier.classify(pixels, AbortSignal.timeout(15000)),
+        ).toEqual(first);
+      }
+      expect(ticks).toBeGreaterThan(before + 3);
+    } finally {
+      clearInterval(timer);
+      classifier.dispose();
+      factory.cleanup();
     }
-    expect(ticks).toBeGreaterThan(before + 3);
-  } finally {
-    clearInterval(timer);
-    classifier.dispose();
-    factory.cleanup();
-  }
-}, 30000);
+  },
+  30000,
+);

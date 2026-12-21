@@ -86,9 +86,7 @@ test("GIF and animated WebP sample non-first frames and aggregate score maxima",
       async classify(pixels) {
         expect(pixels.length).toBe(IMAGE_SIZE * IMAGE_SIZE * 3);
         observed.push(pixels[0]!);
-        return observed.length === 3
-          ? { NSFW: 0.91, SFW: 0.09 }
-          : safeScores();
+        return observed.length === 3 ? { NSFW: 0.91, SFW: 0.09 } : safeScores();
       },
       dispose() {},
     });
@@ -166,7 +164,10 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
   const pixelBounded = await image();
   await expect(
     runtime.process(
-      { ...input(file(pixelBounded)), limits: { maxDimension: 20000, maxPixels: 799 } },
+      {
+        ...input(file(pixelBounded)),
+        limits: { maxDimension: 20000, maxPixels: 799 },
+      },
       context(),
     ),
   ).rejects.toMatchObject({ code: "INVALID_DATA", retryable: false });
@@ -188,7 +189,10 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
   expect(
     (
       await runtime.process(
-        { ...input(file(pixelBounded)), limits: { maxDimension: 20000, maxPixels: 800 } },
+        {
+          ...input(file(pixelBounded)),
+          limits: { maxDimension: 20000, maxPixels: 800 },
+        },
         context(),
       )
     ).status,

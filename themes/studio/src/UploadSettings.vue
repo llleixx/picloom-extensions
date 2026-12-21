@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { formatBytes, type Profile, type ThemeContextOf } from "@picloom/theme-sdk";
+import {
+  formatBytes,
+  type Profile,
+  type ThemeContextOf,
+} from "@picloom/theme-sdk";
 import { useTheme } from "@picloom/theme-sdk/vue";
 import type theme from "./index";
 import type { ExportScope } from "./miniPaint";
@@ -21,7 +25,11 @@ const { state, ctx, t } = useTheme(props.context);
     <label class="st-field"
       >{{ t("format") }}
       <select v-model="mime">
-        <option v-for="format in formats" :key="format.mime" :value="format.mime">
+        <option
+          v-for="format in formats"
+          :key="format.mime"
+          :value="format.mime"
+        >
           {{ format.label }}
         </option>
       </select>
@@ -29,7 +37,11 @@ const { state, ctx, t } = useTheme(props.context);
     <label class="st-field"
       >{{ t("scope") }}
       <select v-model="scope">
-        <option v-for="key in ['allLayers', 'activeLayer'] as const" :key="key" :value="key">
+        <option
+          v-for="key in ['allLayers', 'activeLayer'] as const"
+          :key="key"
+          :value="key"
+        >
           {{ t(key) }}
         </option>
       </select>
@@ -42,8 +54,14 @@ const { state, ctx, t } = useTheme(props.context);
       @change="ctx.selectProfile(($event.target as HTMLSelectElement).value)"
     >
       <option value="" disabled>{{ t("selectProfile") }}</option>
-      <option v-for="p in state.profiles" :key="p.id" :value="p.id" :disabled="!p.available">
-        {{ p.name }}{{ !p.available ? " · " + (p.reason || t("unavailable")) : "" }}
+      <option
+        v-for="p in state.profiles"
+        :key="p.id"
+        :value="p.id"
+        :disabled="!p.available"
+      >
+        {{ p.name
+        }}{{ !p.available ? " · " + (p.reason || t("unavailable")) : "" }}
       </option>
     </select>
   </label>

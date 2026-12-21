@@ -33,7 +33,11 @@ interface Match {
   value: string;
   detail: string;
 }
-const normArg = (s: string) => s.replace(/^([+-−])\s+/, "$1").replace(/^#/, "").toLowerCase();
+const normArg = (s: string) =>
+  s
+    .replace(/^([+-−])\s+/, "$1")
+    .replace(/^#/, "")
+    .toLowerCase();
 const matches = computed<Match[]>(() => {
   const trimmed = line.value.trimStart();
   const prefixSlash = trimmed.startsWith("/") || !trimmed ? "/" : "";
@@ -66,29 +70,43 @@ const matches = computed<Match[]>(() => {
         const parsedHead = parseOrgOps(head);
         if (
           parsedHead.length > 0 &&
-          !(parsedHead.length === 1 && /^(?:ls|list|clear|none)$/i.test(parsedHead[0]!.name))
+          !(
+            parsedHead.length === 1 &&
+            /^(?:ls|list|clear|none)$/i.test(parsedHead[0]!.name)
+          )
         ) {
-          const explicitSign = last.startsWith("-") || last.startsWith("−")
-            ? "remove"
-            : last.startsWith("+")
-              ? "add"
-              : undefined;
-          const tailOp = explicitSign ?? (
-            /(?:^|\s)(?:[-−]|rm|remove|del)\s*$/i.test(head)
+          const explicitSign =
+            last.startsWith("-") || last.startsWith("−")
               ? "remove"
-              : parsedHead.at(-1)!.op
-          );
+              : last.startsWith("+")
+                ? "add"
+                : undefined;
+          const tailOp =
+            explicitSign ??
+            (/(?:^|\s)(?:[-−]|rm|remove|del)\s*$/i.test(head)
+              ? "remove"
+              : parsedHead.at(-1)!.op);
           const wantPrefix = tailOp === "remove" ? "- " : "+ ";
           const signPrefix = explicitSign ? last[0]! : "";
           const typed = new Set(parsedHead.map((p) => p.name.toLowerCase()));
-          const needle = last.replace(/^[+-−]/, "").replace(/^['"]/, "").toLowerCase();
+          const needle = last
+            .replace(/^[+-−]/, "")
+            .replace(/^['"]/, "")
+            .toLowerCase();
           return options
-            .filter((opt) => opt.value.startsWith(wantPrefix) && opt.value.length > 2)
+            .filter(
+              (opt) => opt.value.startsWith(wantPrefix) && opt.value.length > 2,
+            )
             .flatMap((opt) => {
               const token = opt.value.slice(2);
               const plain = unquote(token).toLowerCase();
               if (typed.has(plain) || !plain.startsWith(needle)) return [];
-              return [{ value: cmdText + " " + head + signPrefix + token, detail: opt.detail }];
+              return [
+                {
+                  value: cmdText + " " + head + signPrefix + token,
+                  detail: opt.detail,
+                },
+              ];
             });
         }
       }
@@ -98,13 +116,19 @@ const matches = computed<Match[]>(() => {
     return options
       .filter(
         (opt) =>
-          !(opt.value.endsWith(" ") && rawPrefix.toLowerCase() === opt.value.toLowerCase()) &&
-          normArg(opt.value).startsWith(normPrefix),
+          !(
+            opt.value.endsWith(" ") &&
+            rawPrefix.toLowerCase() === opt.value.toLowerCase()
+          ) && normArg(opt.value).startsWith(normPrefix),
       )
       .map((opt) => ({ value: cmdText + " " + opt.value, detail: opt.detail }));
   }
   return commandNames
-    .filter((name) => name.startsWith(w) || commands[name].slice(2).some((alias) => alias.startsWith(w)))
+    .filter(
+      (name) =>
+        name.startsWith(w) ||
+        commands[name].slice(2).some((alias) => alias.startsWith(w)),
+    )
     .map((name) => {
       const aliases = commands[name].slice(2);
       const base = description(name, props.locale);
@@ -119,7 +143,9 @@ const visible = computed(() => open.value && matches.value.length > 0);
 watch(() => props.history.length, resetHistory);
 watch(active, () =>
   nextTick(() =>
-    menu.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }),
+    menu.value
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest" }),
   ),
 );
 function focus() {
@@ -162,7 +188,13 @@ function send(value: string) {
   emit("run", value);
 }
 function keydown(event: KeyboardEvent) {
-  if (event.isComposing || event.keyCode === 229 || event.altKey || event.metaKey || event.ctrlKey)
+  if (
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.altKey ||
+    event.metaKey ||
+    event.ctrlKey
+  )
     return;
   const hit = matches.value[active.value];
   switch (event.key) {
@@ -193,7 +225,8 @@ function keydown(event: KeyboardEvent) {
       const bare = line.value.trimStart().replace(/^\//, "");
       const hasArgs = /\s/.test(bare);
       const exactCmd = !hasArgs && Boolean(resolveCommand(bare.toLowerCase()));
-      if (visible.value && hit && (picked.value || (!hasArgs && !exactCmd))) accept(hit.value);
+      if (visible.value && hit && (picked.value || (!hasArgs && !exactCmd)))
+        accept(hit.value);
       else send(line.value);
       break;
     }
@@ -201,14 +234,20 @@ function keydown(event: KeyboardEvent) {
     case "ArrowDown": {
       const dir = event.key === "ArrowUp" ? -1 : 1;
       if (visible.value) {
-        active.value = (active.value + dir + matches.value.length) % matches.value.length;
+        active.value =
+          (active.value + dir + matches.value.length) % matches.value.length;
         picked.value = true;
       } else {
         if (historyIndex === props.history.length) draft = line.value;
-        historyIndex = Math.max(0, Math.min(props.history.length, historyIndex + dir));
+        historyIndex = Math.max(
+          0,
+          Math.min(props.history.length, historyIndex + dir),
+        );
         line.value = props.history[historyIndex] ?? draft;
         open.value = false;
-        nextTick(() => input.value?.setSelectionRange(line.value.length, line.value.length));
+        nextTick(() =>
+          input.value?.setSelectionRange(line.value.length, line.value.length),
+        );
       }
       break;
     }
@@ -223,11 +262,15 @@ defineExpose({ focus, reset });
   <div class="command-dock">
     <div v-if="visible" ref="menu" class="widget completion">
       <div class="widget-heading">
-        <b>{{ locale.startsWith("zh") ? "命令补全" : "Command completion" }}</b><span
-          >↑ ↓ · Tab · ↵ · Esc</span
-        >
+        <b>{{ locale.startsWith("zh") ? "命令补全" : "Command completion" }}</b
+        ><span>↑ ↓ · Tab · ↵ · Esc</span>
       </div>
-      <div id="tt-completions" class="options" role="listbox" aria-label="Commands">
+      <div
+        id="tt-completions"
+        class="options"
+        role="listbox"
+        aria-label="Commands"
+      >
         <button
           type="button"
           v-for="(match, i) in matches"
@@ -240,14 +283,16 @@ defineExpose({ focus, reset });
           @mousedown.prevent
           @click="accept(match.value)"
         >
-          <span class="pointer">{{ i === active ? "❯" : " " }}</span><b>{{ match.value }}</b
+          <span class="pointer">{{ i === active ? "❯" : " " }}</span
+          ><b>{{ match.value }}</b
           ><small>{{ match.detail }}</small>
         </button>
       </div>
     </div>
     <div class="prompt-line">
       <label for="tt-command"
-        ><b>{{ user }}@{{ host }}</b><span>:~/uploads</span> <strong>❯</strong></label
+        ><b>{{ user }}@{{ host }}</b
+        ><span>:~/uploads</span> <strong>❯</strong></label
       >
       <div class="command-field">
         <input
@@ -257,14 +302,18 @@ defineExpose({ focus, reset });
           type="text"
           role="combobox"
           aria-autocomplete="list"
-          :aria-label="locale.startsWith('zh') ? '终端命令' : 'Terminal command'"
+          :aria-label="
+            locale.startsWith('zh') ? '终端命令' : 'Terminal command'
+          "
           :aria-expanded="visible"
           :aria-controls="visible ? 'tt-completions' : undefined"
           :aria-activedescendant="visible ? 'tt-cmd-' + active : undefined"
           autocomplete="off"
           autocapitalize="off"
           :spellcheck="false"
-          :placeholder="locale.startsWith('zh') ? '输入命令…' : 'Type a command…'"
+          :placeholder="
+            locale.startsWith('zh') ? '输入命令…' : 'Type a command…'
+          "
           @focus="$emit('focus')"
           @input="edit"
           @keydown="keydown"
@@ -274,7 +323,12 @@ defineExpose({ focus, reset });
       </div>
     </div>
     <div class="keycaps">
-      <button type="button" v-for="cmd in ['/upload', '/url', '/cp all', '/clear', '?']" :key="cmd" @click="send(cmd)">
+      <button
+        type="button"
+        v-for="cmd in ['/upload', '/url', '/cp all', '/clear', '?']"
+        :key="cmd"
+        @click="send(cmd)"
+      >
         [{{ cmd }}]
       </button>
     </div>

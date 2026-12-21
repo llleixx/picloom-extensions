@@ -4,19 +4,19 @@
 
 面向 [Picloom](https://github.com/llleixx/picloom) 的可选官方插件与主题。
 
-| 扩展 | ID | 说明 |
-| --- | --- | --- |
-| OpenList 存储 | `picloom.openlist` | [简体中文](plugins/openlist/README.zh-CN.md) · [English](plugins/openlist/README.md) |
-| NodeImage 存储 | `picloom.nodeimage` | [简体中文](plugins/nodeimage/README.zh-CN.md) · [English](plugins/nodeimage/README.md) |
-| Telegram 存储 | `picloom.telegram-storage` | [简体中文](plugins/telegram-storage/README.zh-CN.md) · [English](plugins/telegram-storage/README.md) |
-| 腾讯云内容审核 | `picloom.tencent-moderation` | [简体中文](plugins/tencent-moderation/README.zh-CN.md) · [English](plugins/tencent-moderation/README.md) |
-| 本地 NSFW 审核 | `picloom.nsfw-moderation` | [简体中文](plugins/nsfw-moderation/README.zh-CN.md) · [English](plugins/nsfw-moderation/README.md) |
+| 扩展                     | ID                            | 说明                                                                                                       |
+| ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| OpenList 存储            | `picloom.openlist`            | [简体中文](plugins/openlist/README.zh-CN.md) · [English](plugins/openlist/README.md)                       |
+| NodeImage 存储           | `picloom.nodeimage`           | [简体中文](plugins/nodeimage/README.zh-CN.md) · [English](plugins/nodeimage/README.md)                     |
+| Telegram 存储            | `picloom.telegram-storage`    | [简体中文](plugins/telegram-storage/README.zh-CN.md) · [English](plugins/telegram-storage/README.md)       |
+| 腾讯云内容审核           | `picloom.tencent-moderation`  | [简体中文](plugins/tencent-moderation/README.zh-CN.md) · [English](plugins/tencent-moderation/README.md)   |
+| 本地 NSFW 审核           | `picloom.nsfw-moderation`     | [简体中文](plugins/nsfw-moderation/README.zh-CN.md) · [English](plugins/nsfw-moderation/README.md)         |
 | 本地 NSFW 审核（增强版） | `picloom.nsfw-moderation-pro` | [简体中文](plugins/nsfw-moderation-pro/README.zh-CN.md) · [English](plugins/nsfw-moderation-pro/README.md) |
-| AI 视觉标签 | `picloom.ai-vision-tagger` | [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) · [English](plugins/ai-vision-tagger/README.md) |
-| 隐私守护 | `picloom.privacy-guard` | [简体中文](plugins/privacy-guard/README.zh-CN.md) · [English](plugins/privacy-guard/README.md) |
-| Horizon 主题 | `picloom.horizon` | [使用与开发](themes/horizon/README.md) |
-| Studio 主题 | `picloom.studio` | [使用与开发](themes/studio/README.md) |
-| Terminal 主题 | `picloom.terminal` | [使用与开发](themes/terminal/README.md) |
+| AI 视觉标签              | `picloom.ai-vision-tagger`    | [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) · [English](plugins/ai-vision-tagger/README.md)       |
+| 隐私守护                 | `picloom.privacy-guard`       | [简体中文](plugins/privacy-guard/README.zh-CN.md) · [English](plugins/privacy-guard/README.md)             |
+| Horizon 主题             | `picloom.horizon`             | [使用与开发](themes/horizon/README.md)                                                                     |
+| Studio 主题              | `picloom.studio`              | [使用与开发](themes/studio/README.md)                                                                      |
+| Terminal 主题            | `picloom.terminal`            | [使用与开发](themes/terminal/README.md)                                                                    |
 
 ## 获取与安装
 

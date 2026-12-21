@@ -44,7 +44,9 @@ function headers(
 }
 
 async function content(file: FileInput, signal: AbortSignal, maxBytes: number) {
-  return Buffer.from(await file.readBytes({ maxBytes, signal })).toString("base64");
+  return Buffer.from(await file.readBytes({ maxBytes, signal })).toString(
+    "base64",
+  );
 }
 
 function apiError(code: string): PluginError {
@@ -301,7 +303,10 @@ export const tencentModeration = definePlugin({
                 throw new PluginError(
                   "SERVICE",
                   "Tencent Cloud returned an HTTP error",
-                  { retryable: response.status === 429 || response.status >= 500 },
+                  {
+                    retryable:
+                      response.status === 429 || response.status >= 500,
+                  },
                 );
               }
               try {

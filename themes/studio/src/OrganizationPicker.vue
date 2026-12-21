@@ -265,7 +265,8 @@ defineExpose({ selectedItems, toggle, focusSearch });
 .organization-picker-collections .organization-chip {
   border-radius: 5px;
 }
-.organization-picker button:is([aria-pressed="true"], .organization-chip):hover:enabled {
+.organization-picker
+  button:is([aria-pressed="true"], .organization-chip):hover:enabled {
   color: var(--accent-ink);
   background: var(--accent);
   border-color: var(--accent-ink);

@@ -21,7 +21,11 @@ const cacheDir =
   join(homedir(), ".cache", "picloom-extensions", "models");
 const cachedModel = join(cacheDir, `${MODEL_SHA256}.onnx`);
 
-async function verifyFile(path: string, expectedBytes: number, expectedHash: string) {
+async function verifyFile(
+  path: string,
+  expectedBytes: number,
+  expectedHash: string,
+) {
   try {
     const info = await stat(path);
     if (info.size !== expectedBytes) return false;
@@ -67,7 +71,10 @@ export async function prepareAssets() {
   const require = createRequire(join(root, "package.json"));
   const ortRoot = dirname(require.resolve("onnxruntime-web/package.json"));
   const ortPkg = await Bun.file(join(ortRoot, "package.json")).json();
-  await copyFile(join(ortRoot, "dist", "ort-wasm-simd-threaded.wasm"), wasmDest);
+  await copyFile(
+    join(ortRoot, "dist", "ort-wasm-simd-threaded.wasm"),
+    wasmDest,
+  );
 
   const [apacheText, ortLicense] = await Promise.all([
     readFile(join(root, "licenses", "Apache-2.0.txt"), "utf8"),

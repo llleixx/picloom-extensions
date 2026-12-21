@@ -43,10 +43,14 @@ onMounted(() => drawer.value!.showModal());
       <div class="st-section-head">
         <strong>{{ item.name }}</strong>
         <span class="st-status" :data-status="item.status"
-          >{{ t(item.status) }} {{ item.status === "uploading" ? item.progress + "%" : "" }}</span
+          >{{ t(item.status) }}
+          {{ item.status === "uploading" ? item.progress + "%" : "" }}</span
         >
       </div>
-      <small>{{ item.sourceUrl || formatBytes(item.size) }} · {{ item.profileName }}</small>
+      <small
+        >{{ item.sourceUrl || formatBytes(item.size) }} ·
+        {{ item.profileName }}</small
+      >
       <progress
         v-if="item.status === 'uploading'"
         :value="item.progress"
@@ -77,7 +81,11 @@ onMounted(() => drawer.value!.showModal());
           {{ t("dismiss") }}
         </button>
         <template v-if="item.result">
-          <input readonly :value="formatLink(item.result.url)" :aria-label="t('result')" />
+          <input
+            readonly
+            :value="formatLink(item.result.url)"
+            :aria-label="t('result')"
+          />
           <button type="button" @click="ctx.links.copy(item.result.url)">
             {{ t("copy") }}
           </button>

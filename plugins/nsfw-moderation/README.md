@@ -26,13 +26,13 @@ Default configuration:
 
 ## Configuration
 
-| Field | Meaning | Required | Default | Constraints |
-| --- | --- | --- | --- | --- |
-| `threshold` | Match threshold | Yes | `0.8` | Greater than 0 and at most 1 |
-| `blockAction` | On match | Yes | `block` | `block` or `delete` |
-| `maxFrames` | Maximum sampled frames | Yes | `5` | 1–10; 1 checks only the first frame |
-| `maxContentMiB` | Content size limit, MiB | Yes | `20` | Advanced, 1–100 |
-| `timeoutMs` | Timeout, ms | Yes | `30000` | Advanced, 1000–120000 |
+| Field           | Meaning                 | Required | Default | Constraints                         |
+| --------------- | ----------------------- | -------- | ------- | ----------------------------------- |
+| `threshold`     | Match threshold         | Yes      | `0.8`   | Greater than 0 and at most 1        |
+| `blockAction`   | On match                | Yes      | `block` | `block` or `delete`                 |
+| `maxFrames`     | Maximum sampled frames  | Yes      | `5`     | 1–10; 1 checks only the first frame |
+| `maxContentMiB` | Content size limit, MiB | Yes      | `20`    | Advanced, 1–100                     |
+| `timeoutMs`     | Timeout, ms             | Yes      | `30000` | Advanced, 1000–120000               |
 
 ## Behavior and limitations
 

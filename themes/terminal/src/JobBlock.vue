@@ -2,9 +2,15 @@
 import { computed } from "vue";
 import { formatBytes, type Upload } from "@picloom/theme-sdk";
 import { statusLabel, working, type JobAction } from "./shell";
-const props = defineProps<{ item: Upload; formatLink: (url: string) => string; index: number }>();
+const props = defineProps<{
+  item: Upload;
+  formatLink: (url: string) => string;
+  index: number;
+}>();
 defineEmits<{ action: [name: JobAction, item: Upload] }>();
-const percent = computed(() => Math.min(100, Math.max(0, Math.round(props.item.progress))));
+const percent = computed(() =>
+  Math.min(100, Math.max(0, Math.round(props.item.progress))),
+);
 const filled = computed(() => Math.round(percent.value / 5));
 </script>
 <template>
@@ -12,10 +18,14 @@ const filled = computed(() => Math.round(percent.value / 5));
     <div class="job-heading">
       <span class="dim">#{{ index }}</span>
       <span v-if="working(item)" class="spinner" aria-hidden="true"
-        ><i>⠋<br />⠙<br />⠹<br />⠸<br />⠼<br />⠴<br />⠦<br />⠧<br />⠇<br />⠏</i></span
+        ><i
+          >⠋<br />⠙<br />⠹<br />⠸<br />⠼<br />⠴<br />⠦<br />⠧<br />⠇<br />⠏</i
+        ></span
       >
       <strong>{{ item.name }}</strong>
-      <b class="badge" :class="{ error: item.status === 'failed' }">[{{ statusLabel(item) }}]</b>
+      <b class="badge" :class="{ error: item.status === 'failed' }"
+        >[{{ statusLabel(item) }}]</b
+      >
     </div>
     <div class="job-details">
       <span
@@ -36,7 +46,11 @@ const filled = computed(() => Math.round(percent.value / 5));
       >
         [cancel]
       </button>
-      <button type="button" v-if="item.status === 'failed' && item.resumable" @click="$emit('action', 'resume', item)">
+      <button
+        type="button"
+        v-if="item.status === 'failed' && item.resumable"
+        @click="$emit('action', 'resume', item)"
+      >
         [resume]
       </button>
       <button
@@ -53,7 +67,9 @@ const filled = computed(() => Math.round(percent.value / 5));
       <a :href="item.result.url" target="_blank" rel="noopener noreferrer">{{
         formatLink(item.result.url)
       }}</a>
-      <button type="button" @click="$emit('action', 'copy', item)">[copy]</button>
+      <button type="button" @click="$emit('action', 'copy', item)">
+        [copy]
+      </button>
     </div>
   </div>
 </template>

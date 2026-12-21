@@ -190,7 +190,9 @@ export function extractPackageMessages(manifest: {
   for (const [locale, dictionary] of Object.entries(manifest.messages)) {
     const picked: Record<string, string> = {};
     for (const key of ["package.name", "package.description"] as const) {
-      const value = Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
+      const value = Object.hasOwn(dictionary, key)
+        ? dictionary[key]
+        : undefined;
       if (typeof value === "string" && value.trim()) {
         picked[key] = value;
       }
@@ -288,7 +290,9 @@ export function unpackArchive(
       b.readUInt16LE(local + 8) !== method ||
       b.readUInt16LE(local + 6) !== flags
     ) {
-      throw new Error("Invalid ZIP local header or expanded size limit exceeded");
+      throw new Error(
+        "Invalid ZIP local header or expanded size limit exceeded",
+      );
     }
     const localLen = b.readUInt16LE(local + 26);
     const dataOffset = local + 30 + localLen + b.readUInt16LE(local + 28);
@@ -340,11 +344,16 @@ function referencedThemeFiles(m: ThemeManifest): string[] {
   ];
 }
 
-export async function renderPreviewWebp(bytes: Uint8Array): Promise<Uint8Array> {
+export async function renderPreviewWebp(
+  bytes: Uint8Array,
+): Promise<Uint8Array> {
   if (!bytes.byteLength || bytes.byteLength > PREVIEW_SOURCE_LIMIT) {
     throw new Error("Theme preview image exceeds 5 MiB limit");
   }
-  const webp = await sharp(bytes, { density: 144, limitInputPixels: 40_000_000 })
+  const webp = await sharp(bytes, {
+    density: 144,
+    limitInputPixels: 40_000_000,
+  })
     .resize({
       width: 960,
       height: 540,
@@ -389,7 +398,9 @@ export async function inspectExtensionArchive(
   const hasPlugin = files.has("plugin.json");
   const hasTheme = files.has("theme.json");
   if (hasPlugin === hasTheme) {
-    throw new Error("Archive must contain exactly one of plugin.json or theme.json");
+    throw new Error(
+      "Archive must contain exactly one of plugin.json or theme.json",
+    );
   }
   const actualType: "plugin" | "theme" = hasPlugin ? "plugin" : "theme";
   if (expected.type && actualType !== expected.type) {
@@ -411,17 +422,26 @@ export async function inspectExtensionArchive(
   if (rawBytes.byteLength > 256 * 1024) {
     throw new Error(`${manifestFile} exceeds 256 KiB`);
   }
-  const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBytes));
+  const parsed = JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(rawBytes),
+  );
 
   if (actualType === "plugin") {
     const manifest: PluginManifest = validatePluginManifest(parsed, {
       allowBuiltin: false,
     });
-    if (!expected.allowOfficialNamespace && manifest.id.startsWith("picloom.")) {
-      throw new Error("Community plugin cannot use reserved picloom.* namespace");
+    if (
+      !expected.allowOfficialNamespace &&
+      manifest.id.startsWith("picloom.")
+    ) {
+      throw new Error(
+        "Community plugin cannot use reserved picloom.* namespace",
+      );
     }
     if (expected.id && manifest.id !== expected.id) {
-      throw new Error(`Plugin id mismatch: expected ${expected.id}, got ${manifest.id}`);
+      throw new Error(
+        `Plugin id mismatch: expected ${expected.id}, got ${manifest.id}`,
+      );
     }
     if (expected.version && manifest.version !== expected.version) {
       throw new Error(
@@ -464,7 +484,9 @@ export async function inspectExtensionArchive(
     throw new Error("Community theme cannot use reserved picloom.* namespace");
   }
   if (expected.id && manifest.id !== expected.id) {
-    throw new Error(`Theme id mismatch: expected ${expected.id}, got ${manifest.id}`);
+    throw new Error(
+      `Theme id mismatch: expected ${expected.id}, got ${manifest.id}`,
+    );
   }
   if (expected.version && manifest.version !== expected.version) {
     throw new Error(
@@ -545,9 +567,7 @@ export interface RegistryBuildSource {
     downloadAsset: (asset: ReleaseAssetInfo) => Promise<Uint8Array>;
   } | null>;
   community: CommunityRegistration[];
-  loadCommunityLatestRelease: (
-    repo: string,
-  ) => Promise<ReleaseDetail | null>;
+  loadCommunityLatestRelease: (repo: string) => Promise<ReleaseDetail | null>;
   downloadUrlBytes: (url: string, maxBytes: number) => Promise<Uint8Array>;
   warn?: (event: Record<string, unknown>) => void;
 }
@@ -560,29 +580,39 @@ export async function buildRegistryCatalog(
 }> {
   const warn =
     source.warn ??
-    ((event: Record<string, unknown>) =>
-      console.warn(JSON.stringify(event)));
+    ((event: Record<string, unknown>) => console.warn(JSON.stringify(event)));
   const previews = new Map<string, Uint8Array>();
   const previousById = new Map<string, RegistryPackage>();
   for (const pkg of source.previousCatalog?.packages ?? []) {
     previousById.set(pkg.id, pkg);
   }
 
-  async function tryRestoreBaseline(prev: RegistryPackage): Promise<RegistryPackage | null> {
+  async function tryRestoreBaseline(
+    prev: RegistryPackage,
+  ): Promise<RegistryPackage | null> {
     if (prev.type !== "theme" || !prev.previewUrl) {
       return prev;
     }
     const filename = previewFilename(prev.id, prev.version);
-    const cached = await source.fetchPreviousPreview?.(prev.previewUrl).catch(() => null);
+    const cached = await source
+      .fetchPreviousPreview?.(prev.previewUrl)
+      .catch(() => null);
     if (cached && cached.byteLength > 0) {
       previews.set(filename, cached);
       return {
         ...prev,
-        previewUrl: previewPublicUrl(source.pagesBaseUrl, prev.id, prev.version),
+        previewUrl: previewPublicUrl(
+          source.pagesBaseUrl,
+          prev.id,
+          prev.version,
+        ),
       };
     }
     try {
-      const bytes = await source.downloadUrlBytes(prev.downloadUrl, THEME_ZIP_LIMIT);
+      const bytes = await source.downloadUrlBytes(
+        prev.downloadUrl,
+        THEME_ZIP_LIMIT,
+      );
       const actualHash = createHash("sha256").update(bytes).digest("hex");
       if (actualHash !== prev.sha256) return null;
       const inspected = await inspectExtensionArchive(bytes, {
@@ -595,7 +625,11 @@ export async function buildRegistryCatalog(
         previews.set(filename, inspected.previewWebp);
         return {
           ...prev,
-          previewUrl: previewPublicUrl(source.pagesBaseUrl, prev.id, prev.version),
+          previewUrl: previewPublicUrl(
+            source.pagesBaseUrl,
+            prev.id,
+            prev.version,
+          ),
         };
       }
       const { previewUrl: _, ...withoutPreview } = prev;
@@ -616,7 +650,9 @@ export async function buildRegistryCatalog(
       const asset = assetsByName.get(pkg.artifact);
       const expectedSha = checksums.get(pkg.artifact);
       if (!asset || !expectedSha) {
-        throw new Error(`Missing release asset or checksum for ${pkg.artifact}`);
+        throw new Error(
+          `Missing release asset or checksum for ${pkg.artifact}`,
+        );
       }
       const prev = previousById.get(pkg.id);
       if (
@@ -640,7 +676,9 @@ export async function buildRegistryCatalog(
       const bytes = await downloadAsset(asset);
       const actualSha = createHash("sha256").update(bytes).digest("hex");
       if (actualSha !== expectedSha) {
-        throw new Error(`Checksum mismatch for official package ${pkg.artifact}`);
+        throw new Error(
+          `Checksum mismatch for official package ${pkg.artifact}`,
+        );
       }
       const inspected = await inspectExtensionArchive(bytes, {
         id: pkg.id,
@@ -716,7 +754,10 @@ export async function buildRegistryCatalog(
       await fallbackToPrevious("no_published_release");
       continue;
     }
-    const selected = selectCommunityReleaseAsset(entry.id, release.assets ?? []);
+    const selected = selectCommunityReleaseAsset(
+      entry.id,
+      release.assets ?? [],
+    );
     if (!selected) {
       await fallbackToPrevious("no_matching_zip_asset");
       continue;
@@ -753,14 +794,18 @@ export async function buildRegistryCatalog(
         ...(selected.hintedVersion ? { version: selected.hintedVersion } : {}),
         allowOfficialNamespace: false,
       });
-      if (prev && compareVersions(inspected.metadata.version, prev.version) <= 0) {
+      if (
+        prev &&
+        compareVersions(inspected.metadata.version, prev.version) <= 0
+      ) {
         const restored = await tryRestoreBaseline(prev);
         if (restored) {
           results.push(restored);
           continue;
         }
       }
-      const publishedAt = release.published_at ?? release.created_at ?? undefined;
+      const publishedAt =
+        release.published_at ?? release.created_at ?? undefined;
       if (inspected.metadata.type === "theme") {
         let previewUrl: string | undefined;
         if (inspected.previewWebp) {
@@ -827,7 +872,9 @@ function githubHeaders(): Record<string, string> {
 async function fetchBytesBounded(
   url: string,
   maxBytes: number,
-  headers: Record<string, string> = { "user-agent": "picloom-extensions-registry" },
+  headers: Record<string, string> = {
+    "user-agent": "picloom-extensions-registry",
+  },
 ): Promise<Uint8Array> {
   const response = await fetch(url, {
     headers,
@@ -893,7 +940,8 @@ async function main() {
   const args = process.argv.slice(2);
   const fromDist = args.includes("--from-dist");
   const outFlag = args.indexOf("--out");
-  const outDir = outFlag >= 0 && args[outFlag + 1] ? args[outFlag + 1]! : "site";
+  const outDir =
+    outFlag >= 0 && args[outFlag + 1] ? args[outFlag + 1]! : "site";
 
   const officialRepo =
     process.env.GITHUB_REPOSITORY || "llleixx/picloom-extensions";
@@ -980,16 +1028,24 @@ async function main() {
       const pkgAsset = release.assets.find((a) => a.name === "packages.json");
       const sumAsset = release.assets.find((a) => a.name === "SHA256SUMS");
       if (!pkgAsset || !sumAsset) {
-        throw new Error(`Release ${latestTag} is missing packages.json or SHA256SUMS`);
+        throw new Error(
+          `Release ${latestTag} is missing packages.json or SHA256SUMS`,
+        );
       }
       const packages = JSON.parse(
         new TextDecoder().decode(
-          await fetchBytesBounded(pkgAsset.browser_download_url, 2 * 1024 * 1024),
+          await fetchBytesBounded(
+            pkgAsset.browser_download_url,
+            2 * 1024 * 1024,
+          ),
         ),
       ) as ReleasePackage[];
       const checksums = parseChecksums(
         new TextDecoder().decode(
-          await fetchBytesBounded(sumAsset.browser_download_url, 2 * 1024 * 1024),
+          await fetchBytesBounded(
+            sumAsset.browser_download_url,
+            2 * 1024 * 1024,
+          ),
         ),
       );
       return {

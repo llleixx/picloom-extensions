@@ -4,7 +4,11 @@ import {
   PluginError,
   type Locator,
 } from "@picloom/plugin-sdk";
-import { safeHttpUrl, timeoutSignal, withMultipart } from "@picloom/plugin-sdk/http";
+import {
+  safeHttpUrl,
+  timeoutSignal,
+  withMultipart,
+} from "@picloom/plugin-sdk/http";
 
 const apiOrigin = "https://api.nodeimage.com";
 
@@ -167,11 +171,9 @@ export const nodeImageStorage = definePlugin({
         } catch (error) {
           if (isPluginError(error)) throw error;
           // Retrying may create another remote object.
-          throw new PluginError(
-            "NETWORK",
-            "NodeImage upload request failed",
-            { retryable: true },
-          );
+          throw new PluginError("NETWORK", "NodeImage upload request failed", {
+            retryable: true,
+          });
         }
       },
       async read({ storageKey, locator, mode }, ctx) {
@@ -189,11 +191,9 @@ export const nodeImageStorage = definePlugin({
         const response = await fetch(url, { signal }); // Never send API credentials to the CDN.
         if (!response.ok || !response.body) {
           await response.body?.cancel();
-          throw new PluginError(
-            "SERVICE",
-            "NodeImage download failed",
-            { retryable: response.status >= 500 },
-          );
+          throw new PluginError("SERVICE", "NodeImage download failed", {
+            retryable: response.status >= 500,
+          });
         }
         return {
           type: "stream",

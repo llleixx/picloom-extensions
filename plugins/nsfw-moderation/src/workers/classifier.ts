@@ -47,7 +47,11 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   }
 
   if (data?.type === "classify") {
-    if (!session || !(data.pixels instanceof Uint8Array) || data.pixels.byteLength !== EXPECTED_BYTES) {
+    if (
+      !session ||
+      !(data.pixels instanceof Uint8Array) ||
+      data.pixels.byteLength !== EXPECTED_BYTES
+    ) {
       self.postMessage({ type: "error", phase: "inference" });
       return;
     }

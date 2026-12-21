@@ -326,7 +326,9 @@ test("Tencent URL mode submits only the public URL without reading or resolving 
 });
 
 test("content size limits reject oversize with unknown metadata without contacting Tencent", async () => {
-  const file = createMemoryFile(new Uint8Array(1024 * 1024 + 1), { byteSize: null });
+  const file = createMemoryFile(new Uint8Array(1024 * 1024 + 1), {
+    byteSize: null,
+  });
   const read = spyOn(file, "readBytes");
   const fetcher = spyOn(globalThis, "fetch").mockImplementation((async () => {
     throw new Error("Must not contact provider");
@@ -391,7 +393,10 @@ test("content size limits reject oversize with unknown metadata without contacti
         code: "RESOURCE_LIMIT",
         retryable: false,
       });
-      expect(read).toHaveBeenCalledWith({ maxBytes: 1024 * 1024, signal: expect.any(AbortSignal) });
+      expect(read).toHaveBeenCalledWith({
+        maxBytes: 1024 * 1024,
+        signal: expect.any(AbortSignal),
+      });
       expect(fetcher).not.toHaveBeenCalled();
     } finally {
       await runtime.dispose?.();

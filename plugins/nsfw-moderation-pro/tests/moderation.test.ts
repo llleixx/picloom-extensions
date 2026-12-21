@@ -2,7 +2,11 @@ import { expect, test } from "bun:test";
 import { PluginError, type FileInput } from "@picloom/plugin-sdk";
 import { image, services } from "../../../tests/services";
 import { createRuntime, frameIndices } from "../src/runtime";
-import { IMAGE_SIZE, cumulativeScore, type Classifier } from "../src/classifier";
+import {
+  IMAGE_SIZE,
+  cumulativeScore,
+  type Classifier,
+} from "../src/classifier";
 import { context, file, input, safeScores, settings } from "./helpers";
 
 test("cumulative risk levels (high, medium+, low+) and block/delete dispositions", async () => {
@@ -36,7 +40,9 @@ test("cumulative risk levels (high, medium+, low+) and block/delete dispositions
   // Split across low (0.25), medium (0.2), high (0.1): medium+=0.3 < 0.5, low+=0.55 >= 0.5.
   scores = { neutral: 0.45, low: 0.25, medium: 0.2, high: 0.1 };
   expect((await mediumPlus.process(source, context())).status).toBe("pass");
-  expect((await lowPlusDelete.process(source, context())).status).toBe("delete");
+  expect((await lowPlusDelete.process(source, context())).status).toBe(
+    "delete",
+  );
 
   scores = { neutral: 0.4, low: 0.05, medium: 0.05, high: 0.5 };
   expect((await highOnly.process(source, context())).status).toBe("block");
@@ -52,9 +58,18 @@ test("cumulative risk levels (high, medium+, low+) and block/delete dispositions
     ).status,
   ).toBe("pass");
 
-  expect(cumulativeScore({ neutral: 0.1, low: 0.2, medium: 0.3, high: 0.4 }, "high")).toBeCloseTo(0.4, 5);
-  expect(cumulativeScore({ neutral: 0.1, low: 0.2, medium: 0.3, high: 0.4 }, "medium")).toBeCloseTo(0.7, 5);
-  expect(cumulativeScore({ neutral: 0.1, low: 0.2, medium: 0.3, high: 0.4 }, "low")).toBeCloseTo(0.9, 5);
+  expect(
+    cumulativeScore({ neutral: 0.1, low: 0.2, medium: 0.3, high: 0.4 }, "high"),
+  ).toBeCloseTo(0.4, 5);
+  expect(
+    cumulativeScore(
+      { neutral: 0.1, low: 0.2, medium: 0.3, high: 0.4 },
+      "medium",
+    ),
+  ).toBeCloseTo(0.7, 5);
+  expect(
+    cumulativeScore({ neutral: 0.1, low: 0.2, medium: 0.3, high: 0.4 }, "low"),
+  ).toBeCloseTo(0.9, 5);
 
   await highOnly.dispose?.();
   await mediumPlus.dispose?.();
@@ -167,7 +182,10 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
   const pixelBounded = await image();
   await expect(
     runtime.process(
-      { ...input(file(pixelBounded)), limits: { maxDimension: 20000, maxPixels: 799 } },
+      {
+        ...input(file(pixelBounded)),
+        limits: { maxDimension: 20000, maxPixels: 799 },
+      },
       context(),
     ),
   ).rejects.toMatchObject({ code: "INVALID_DATA", retryable: false });
@@ -189,7 +207,10 @@ test("oversize metadata and actual bytes, corrupt images and storage errors fail
   expect(
     (
       await runtime.process(
-        { ...input(file(pixelBounded)), limits: { maxDimension: 20000, maxPixels: 800 } },
+        {
+          ...input(file(pixelBounded)),
+          limits: { maxDimension: 20000, maxPixels: 800 },
+        },
         context(),
       )
     ).status,

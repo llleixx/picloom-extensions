@@ -22,11 +22,11 @@ Enter a NodeImage API key and connect the source through a storage group to an u
 
 ## Configuration
 
-| Field       | Meaning              | Required | Default | Constraints                |
-| ----------- | -------------------- | -------- | ------- | -------------------------- |
-| `apiKey`    | API key              | Yes      | —       | secret                     |
-| `redirect`  | Redirect reads (302) | Yes      | `true`  | —                          |
-| `timeoutMs` | Timeout (ms)         | Yes      | `30000` | advanced; ≥ 100; ≤ 120000  |
+| Field       | Meaning              | Required | Default | Constraints               |
+| ----------- | -------------------- | -------- | ------- | ------------------------- |
+| `apiKey`    | API key              | Yes      | —       | secret                    |
+| `redirect`  | Redirect reads (302) | Yes      | `true`  | —                         |
+| `timeoutMs` | Timeout (ms)         | Yes      | `30000` | advanced; ≥ 100; ≤ 120000 |
 
 ## Behavior and limitations
 

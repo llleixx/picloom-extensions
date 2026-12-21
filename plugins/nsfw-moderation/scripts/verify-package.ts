@@ -19,7 +19,7 @@ const packagedManifest = JSON.parse(
 );
 assert.deepEqual(packagedManifest.workers, ["workers/classifier.js"]);
 const expectedEntries = [
-  ...(await Bun.file(join(root, "LICENSE")).exists() ? ["LICENSE"] : []),
+  ...((await Bun.file(join(root, "LICENSE")).exists()) ? ["LICENSE"] : []),
   "THIRD_PARTY_NOTICES",
   "assets/model.onnx",
   "assets/ort-wasm-simd-threaded.wasm",

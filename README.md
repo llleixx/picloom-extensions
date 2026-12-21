@@ -4,19 +4,19 @@
 
 Optional official plugins and themes for [Picloom](https://github.com/llleixx/picloom).
 
-| Extension | ID | Documentation |
-| --- | --- | --- |
-| OpenList Storage | `picloom.openlist` | [English](plugins/openlist/README.md) · [简体中文](plugins/openlist/README.zh-CN.md) |
-| NodeImage Storage | `picloom.nodeimage` | [English](plugins/nodeimage/README.md) · [简体中文](plugins/nodeimage/README.zh-CN.md) |
-| Telegram Storage | `picloom.telegram-storage` | [English](plugins/telegram-storage/README.md) · [简体中文](plugins/telegram-storage/README.zh-CN.md) |
-| Tencent Cloud Moderation | `picloom.tencent-moderation` | [English](plugins/tencent-moderation/README.md) · [简体中文](plugins/tencent-moderation/README.zh-CN.md) |
-| Local NSFW Moderation | `picloom.nsfw-moderation` | [English](plugins/nsfw-moderation/README.md) · [简体中文](plugins/nsfw-moderation/README.zh-CN.md) |
+| Extension                 | ID                            | Documentation                                                                                              |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| OpenList Storage          | `picloom.openlist`            | [English](plugins/openlist/README.md) · [简体中文](plugins/openlist/README.zh-CN.md)                       |
+| NodeImage Storage         | `picloom.nodeimage`           | [English](plugins/nodeimage/README.md) · [简体中文](plugins/nodeimage/README.zh-CN.md)                     |
+| Telegram Storage          | `picloom.telegram-storage`    | [English](plugins/telegram-storage/README.md) · [简体中文](plugins/telegram-storage/README.zh-CN.md)       |
+| Tencent Cloud Moderation  | `picloom.tencent-moderation`  | [English](plugins/tencent-moderation/README.md) · [简体中文](plugins/tencent-moderation/README.zh-CN.md)   |
+| Local NSFW Moderation     | `picloom.nsfw-moderation`     | [English](plugins/nsfw-moderation/README.md) · [简体中文](plugins/nsfw-moderation/README.zh-CN.md)         |
 | Local NSFW Moderation Pro | `picloom.nsfw-moderation-pro` | [English](plugins/nsfw-moderation-pro/README.md) · [简体中文](plugins/nsfw-moderation-pro/README.zh-CN.md) |
-| AI Vision Tagger | `picloom.ai-vision-tagger` | [English](plugins/ai-vision-tagger/README.md) · [简体中文](plugins/ai-vision-tagger/README.zh-CN.md) |
-| Privacy Guard | `picloom.privacy-guard` | [English](plugins/privacy-guard/README.md) · [简体中文](plugins/privacy-guard/README.zh-CN.md) |
-| Horizon theme | `picloom.horizon` | [Usage and development](themes/horizon/README.md) |
-| Studio theme | `picloom.studio` | [Usage and development](themes/studio/README.md) |
-| Terminal theme | `picloom.terminal` | [Usage and development](themes/terminal/README.md) |
+| AI Vision Tagger          | `picloom.ai-vision-tagger`    | [English](plugins/ai-vision-tagger/README.md) · [简体中文](plugins/ai-vision-tagger/README.zh-CN.md)       |
+| Privacy Guard             | `picloom.privacy-guard`       | [English](plugins/privacy-guard/README.md) · [简体中文](plugins/privacy-guard/README.zh-CN.md)             |
+| Horizon theme             | `picloom.horizon`             | [Usage and development](themes/horizon/README.md)                                                          |
+| Studio theme              | `picloom.studio`              | [Usage and development](themes/studio/README.md)                                                           |
+| Terminal theme            | `picloom.terminal`            | [Usage and development](themes/terminal/README.md)                                                         |
 
 ## Get and install
 

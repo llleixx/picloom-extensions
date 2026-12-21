@@ -138,7 +138,10 @@ export class WorkerClassifier implements Classifier {
       try {
         assets = await this.resolveAssets();
       } catch {
-        throw new PluginError("FAILED", "NSFW model assets could not be resolved");
+        throw new PluginError(
+          "FAILED",
+          "NSFW model assets could not be resolved",
+        );
       }
       signal.throwIfAborted();
       await this.exchange(signal, { type: "init", ...assets });
