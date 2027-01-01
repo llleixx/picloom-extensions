@@ -9,10 +9,10 @@
     "test": "bun test tests"
   },
   "devDependencies": {
-    "@picloom/plugin-sdk": "0.4.0",
+    "@picloom/plugin-sdk": "0.5.0",
     "@types/bun": "1.5.0",
     "sharp": "0.35.6",
-    "@picloom/plugin-tools": "0.2.2"
+    "@picloom/plugin-tools": "0.3.0"
   },
   "engines": {
     "bun": ">=1.5.0"

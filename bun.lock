@@ -5,8 +5,8 @@
     "": {
       "name": "picloom-extensions",
       "devDependencies": {
-        "@picloom/package-rules": "0.2.0",
-        "@picloom/plugin-sdk": "0.4.0",
+        "@picloom/package-rules": "0.3.0",
+        "@picloom/plugin-sdk": "0.5.0",
         "@types/bun": "1.5.0",
         "sharp": "0.35.6",
       },
@@ -15,8 +15,8 @@
       "name": "@picloom-extensions/ai-vision-tagger",
       "version": "1.1.0",
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "sharp": "0.35.6",
       },
@@ -25,8 +25,8 @@
       "name": "@picloom-extensions/nodeimage",
       "version": "0.0.0",
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "sharp": "0.35.6",
       },
@@ -38,8 +38,8 @@
         "onnxruntime-web": "1.31.1",
       },
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "fflate": "0.8.3",
         "sharp": "0.35.6",
@@ -52,8 +52,8 @@
         "onnxruntime-web": "1.31.1",
       },
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "fflate": "0.8.3",
         "sharp": "0.35.6",
@@ -63,8 +63,8 @@
       "name": "@picloom-extensions/openlist",
       "version": "0.0.0",
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "sharp": "0.35.6",
       },
@@ -76,8 +76,8 @@
         "jsqr": "1.4.0",
       },
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "@types/qrcode": "1.5.6",
         "qrcode": "1.5.4",
@@ -88,8 +88,8 @@
       "name": "@picloom-extensions/telegram-storage",
       "version": "0.0.0",
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "sharp": "0.35.6",
       },
@@ -98,8 +98,8 @@
       "name": "@picloom-extensions/tencent-moderation",
       "version": "0.0.0",
       "devDependencies": {
-        "@picloom/plugin-sdk": "0.4.0",
-        "@picloom/plugin-tools": "0.2.2",
+        "@picloom/plugin-sdk": "0.5.0",
+        "@picloom/plugin-tools": "0.3.0",
         "@types/bun": "1.5.0",
         "sharp": "0.35.6",
       },
@@ -148,11 +148,6 @@
         "vue": "3.5.47",
       },
     },
-  },
-  "patchedDependencies": {
-    "@picloom/plugin-sdk@0.4.0": "patches/@picloom%2Fplugin-sdk@0.4.0.patch",
-    "@picloom/plugin-tools@0.2.2": "patches/@picloom%2Fplugin-tools@0.2.2.patch",
-    "@picloom/package-rules@0.2.0": "patches/@picloom%2Fpackage-rules@0.2.0.patch",
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.17", "", {}, "sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ=="],
@@ -283,11 +278,11 @@
 
     "@picloom-extensions/terminal": ["@picloom-extensions/terminal@workspace:themes/terminal"],
 
-    "@picloom/package-rules": ["@picloom/package-rules@0.2.0", "", {}, "sha512-XxHyw/0xhDI0ovD+e5TMk6eyBHRmCU7VTQKCSydyQRkZKSfp+pjGEJi4QQD/cV++OXG8L1FiAcNaf/9kw4ltQQ=="],
+    "@picloom/package-rules": ["@picloom/package-rules@0.3.0", "", {}, "sha512-CpqWhwRalUjSvy8Dj+gfXjHj/hriOK5NLJDaXU3gdhUhP0w47xSNmzP3tllqTU48KhDU9TQGCFrPY/3n60wsmw=="],
 
-    "@picloom/plugin-sdk": ["@picloom/plugin-sdk@0.4.0", "", { "peerDependencies": { "sharp": "^0.35.6" }, "optionalPeers": ["sharp"] }, "sha512-qgMehYNAX9MkuAQYuRc34oLkfOseXqMk0AGPNt+fstdZJMPQOzxqGjrl9mR/cRPu9JNyweiKghjg0cds4Z+6VA=="],
+    "@picloom/plugin-sdk": ["@picloom/plugin-sdk@0.5.0", "", { "peerDependencies": { "sharp": "^0.35.6" }, "optionalPeers": ["sharp"] }, "sha512-Miroq6XmuYS2rqdwjLZbpZOiIszmsCMaiNTlwNqb+dM2ViSy2y1pYF8wu3Pg/6dGB25sAbgrFsWI9vVUlGA3IQ=="],
 
-    "@picloom/plugin-tools": ["@picloom/plugin-tools@0.2.2", "", { "bin": { "picloom-plugin": "dist/cli.js" } }, "sha512-xjczazutSdQP3puvEeFUe22UX43mJfcjYXLBCLHhqnW3n0Nqtip9tMF9lvFfA1bDVFvLaiQHUclIHzI7uL7yNw=="],
+    "@picloom/plugin-tools": ["@picloom/plugin-tools@0.3.0", "", { "bin": { "picloom-plugin": "dist/cli.js" } }, "sha512-XjpUl4N5g4JMeo+KXQ3bIFzht3fksTEQkpjJxCWODcvfxtygDu+hxKhfS0c7Dcp9iGMRVkBc8Qm3QUadrvQG/g=="],
 
     "@picloom/theme-sdk": ["@picloom/theme-sdk@0.3.0", "", { "peerDependencies": { "vue": "^3.5.0" }, "optionalPeers": ["vue"] }, "sha512-v36hqQEv2T4EeVZ66TBaxioZogqfHDCL79c74ImMdcVELLYG1I8NDytAVSXcDNGw8lPwb+nB7rT20DcgmqBNTw=="],
 
