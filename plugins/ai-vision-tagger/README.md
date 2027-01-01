@@ -25,6 +25,10 @@ Install the plugin ZIP using the [installation guide](https://llleixx.github.io/
 
 For a passwordless local service such as Ollama, omit `apiKey` and use an endpoint reachable from Picloom. To test collection matching, sign in and create a collection such as “Landscapes”. Upload a related image through the profile without choosing a collection, then check its tags and collection in the image details.
 
+To tag an existing image independently, create an **AI Vision Tagger** preset under **Configuration → Processing presets** with the settings above. Choose which of `language` (a language code such as `en-US` or `zh-CN`, up to 64 characters), `maxTags` (1–15) and `assignCollection` can change per run. The preset holds the endpoint, model, API key, prompt and timeout.
+
+Open **Process image** in image details, select the preset, review the settings, then select **Start processing**. This sends the preview and any tag or collection names included in the prompt to the configured service. The provider may charge for each request.
+
 ## Configuration
 
 | Field              | Meaning                                             | Required | Default                                      | Constraints                                         |
@@ -50,7 +54,7 @@ With `assignCollection` enabled, an image that belongs to no collection can join
 
 Ask for a JSON object with a `"tags"` array of strings. The plugin sends `"response_format": {"type": "json_object"}` only when the rendered prompt contains `json` in any letter case. The plugin accepts plain JSON and automatically extracts JSON wrapped in a Markdown code fence or surrounding prose. It also accepts responses split across text blocks.
 
-Picloom can retry rate limits, server errors, network failures and timeouts. Authentication failures, other rejected requests and malformed responses fail the step without retry.
+For automatic post-save pipelines, Picloom can retry rate limits, server errors, network failures and timeouts. Authentication failures, other rejected requests and malformed responses fail the step without retry.
 
 ## Development
 

@@ -598,3 +598,62 @@ test("maps the request deadline to a retryable network error", async () => {
   });
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+test("manual tagging only exposes organization parameters and isolates each run", async () => {
+  const { manual } = plugin.manifest.stages.post_save;
+  expect(manual).toMatchObject({
+    kind: "organize",
+    direct: false,
+    external: true,
+  });
+  expect(Object.keys(manual?.paramsSchema?.properties ?? {}).sort()).toEqual([
+    "assignCollection",
+    "language",
+    "maxTags",
+  ]);
+  const ctx = createTestContext();
+  const album = await ctx.organization.ensureCollection({ name: "Sports" });
+  const endpoint = await runtime(
+    { language: "en-US", maxTags: 2, assignCollection: true },
+    "key",
+  );
+  const content = JSON.stringify({
+    tags: ["Wave", "Sea"],
+    collection: "Sports",
+  });
+  fetcher
+    .mockResolvedValueOnce(completion(content))
+    .mockResolvedValueOnce(completion(content));
+  const first = await endpoint.process(
+    {
+      ...input(),
+      manual: {
+        params: { language: "fr", maxTags: 1, assignCollection: false },
+      },
+    },
+    ctx,
+  );
+  expect(first.details).toEqual({ model: config.model, tags: ["Wave"] });
+  expect(first.organization?.collectionIds).toBeUndefined();
+  const original = await endpoint.process(input(), ctx);
+  expect(original.details).toEqual({
+    model: config.model,
+    tags: ["Wave", "Sea"],
+    collection: album.name,
+  });
+  expect(original.organization?.collectionIds).toEqual([album.id]);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  const [manualPrompt, automaticPrompt] = fetcher.mock.calls.map(
+    ([url, init]) => {
+      expect(url).toBe(config.endpoint);
+      expect(new Headers(init?.headers).get("authorization")).toBe(
+        "Bearer key",
+      );
+      return JSON.parse(String(init?.body)).messages[0].content[0].text;
+    },
+  );
+  expect(manualPrompt).toContain("up to 1 search tags in French (fr)");
+  expect(automaticPrompt).toContain(
+    "up to 2 search tags in American English (en-US)",
+  );
+});

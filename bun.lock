@@ -13,7 +13,7 @@
     },
     "plugins/ai-vision-tagger": {
       "name": "@picloom-extensions/ai-vision-tagger",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "devDependencies": {
         "@picloom/plugin-sdk": "0.4.0",
         "@picloom/plugin-tools": "0.2.2",
@@ -148,6 +148,11 @@
         "vue": "3.5.47",
       },
     },
+  },
+  "patchedDependencies": {
+    "@picloom/plugin-sdk@0.4.0": "patches/@picloom%2Fplugin-sdk@0.4.0.patch",
+    "@picloom/plugin-tools@0.2.2": "patches/@picloom%2Fplugin-tools@0.2.2.patch",
+    "@picloom/package-rules@0.2.0": "patches/@picloom%2Fpackage-rules@0.2.0.patch",
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.17", "", {}, "sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ=="],
