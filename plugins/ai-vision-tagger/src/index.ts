@@ -189,9 +189,27 @@ async function mergeTags(
   return { ids: changed ? merged : undefined, resolved };
 }
 
+const runFields = {
+  language: {
+    type: "string",
+    minLength: 1,
+    "x-ui": { labelKey: "settings.language.label" },
+  },
+  maxTags: {
+    type: "integer",
+    minimum: 1,
+    maximum: 15,
+    "x-ui": { labelKey: "settings.maxTags.label" },
+  },
+  assignCollection: {
+    type: "boolean",
+    "x-ui": { labelKey: "settings.assignCollection.label" },
+  },
+} as const;
+
 export const aiVisionTagger = definePlugin({
   id: "picloom.ai-vision-tagger",
-  version: "1.0.1",
+  version: "1.1.0",
   kind: "processor",
   author: "Picloom",
   defaultLocale: "en-US",
@@ -204,6 +222,8 @@ export const aiVisionTagger = definePlugin({
       "settings.apiKey.label": "API key",
       "settings.model.label": "Vision model",
       "settings.language.label": "Tag language",
+      "manual.language.description":
+        "Enter a language code such as en-US or zh-CN.",
       "settings.maxTags.label": "Maximum suggested tags",
       "settings.assignCollection.label":
         "Match unassigned images to an existing collection",
@@ -219,6 +239,7 @@ export const aiVisionTagger = definePlugin({
       "settings.apiKey.label": "API 密钥",
       "settings.model.label": "视觉模型",
       "settings.language.label": "标签语言",
+      "manual.language.description": "填写语言代码，例如 zh-CN 或 en-US。",
       "settings.maxTags.label": "推荐标签数量上限",
       "settings.assignCollection.label": "为尚未归入集合的图片匹配已有集合",
       "settings.prompt.label": "视觉提示词",
@@ -229,6 +250,27 @@ export const aiVisionTagger = definePlugin({
   },
   stages: {
     post_save: {
+      manual: {
+        kind: "organize",
+        direct: false,
+        external: true,
+        paramsSchema: {
+          type: "object",
+          properties: {
+            ...runFields,
+            language: {
+              ...runFields.language,
+              "x-ui": {
+                ...runFields.language["x-ui"],
+                descriptionKey: "manual.language.description",
+              },
+              maxLength: 64,
+              pattern: "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$",
+            },
+          },
+          additionalProperties: false,
+        },
+      },
       configSchemaVersion: 1,
       configSchema: {
         type: "object",
@@ -250,24 +292,9 @@ export const aiVisionTagger = definePlugin({
             minLength: 1,
             "x-ui": { labelKey: "settings.model.label" },
           },
-          language: {
-            type: "string",
-            minLength: 1,
-            default: "en-US",
-            "x-ui": { labelKey: "settings.language.label" },
-          },
-          maxTags: {
-            type: "integer",
-            minimum: 1,
-            maximum: 15,
-            default: 5,
-            "x-ui": { labelKey: "settings.maxTags.label" },
-          },
-          assignCollection: {
-            type: "boolean",
-            default: false,
-            "x-ui": { labelKey: "settings.assignCollection.label" },
-          },
+          language: { ...runFields.language, default: "en-US" },
+          maxTags: { ...runFields.maxTags, default: 5 },
+          assignCollection: { ...runFields.assignCollection, default: false },
           prompt: {
             type: "string",
             minLength: 1,
@@ -311,12 +338,13 @@ export const aiVisionTagger = definePlugin({
         }
       },
       async createInstance({ config, services }) {
-        const languageLabel = displayLanguage(config.language);
         async function suggest(
           jpeg: Buffer,
           ctx: PostSaveContext,
           signal: AbortSignal,
           canAssignCollection: boolean,
+          language: string,
+          maxTags: number,
         ) {
           const existingTags = config.prompt.includes("{existingTags}")
             ? (await ctx.organization.listTags({ limit: 100 })).items
@@ -326,8 +354,8 @@ export const aiVisionTagger = definePlugin({
             : [];
           const { apiKey } = await services.readSecrets();
           const values = {
-            language: languageLabel,
-            maxTags: String(config.maxTags),
+            language: displayLanguage(language),
+            maxTags: String(maxTags),
             existingTags: JSON.stringify(existingTags.map((tag) => tag.name)),
             existingCollections: JSON.stringify(
               candidateCollections.map((collection) => collection.name),
@@ -378,7 +406,7 @@ export const aiVisionTagger = definePlugin({
             signal.throwIfAborted();
             const suggestions = parseSuggestions(
               body,
-              config.maxTags,
+              maxTags,
               candidateCollections,
             );
             const names = [...suggestions.tags, suggestions.collection?.name];
@@ -429,13 +457,17 @@ export const aiVisionTagger = definePlugin({
             }
             if (!preview) return { status: "pass" };
             const existing = input.record.organization;
+            const params = input.manual?.params;
             const canAssignCollection =
-              config.assignCollection && existing.collections.length === 0;
+              (params?.assignCollection ?? config.assignCollection) &&
+              existing.collections.length === 0;
             const suggestions = await suggest(
               preview,
               ctx,
               signal,
               canAssignCollection,
+              params?.language ?? config.language,
+              params?.maxTags ?? config.maxTags,
             );
             const tags = await mergeTags(existing.tags, suggestions.tags, ctx);
             ctx.signal.throwIfAborted();
